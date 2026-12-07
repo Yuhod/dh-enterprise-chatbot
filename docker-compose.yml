@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dh-chatbot-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dh_demo}
+      POSTGRES_USER: ${POSTGRES_USER:-dh_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dh_admin_demo_2026}
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:-dh_demo_reader_2026}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-dh_app_demo_2026}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U ${POSTGRES_USER:-dh_admin} -d ${POSTGRES_DB:-dh_demo}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - dh_chatbot_pgdata:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+
+  app-db-migrate:
+    image: postgres:16-alpine
+    container_name: dh-chatbot-app-db-migrate
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        export PGPASSWORD="$$POSTGRES_PASSWORD";
+        psql -v ON_ERROR_STOP=1
+        --host postgres
+        --username "$$POSTGRES_USER"
+        --dbname "$$POSTGRES_DB"
+        -f /migrations/01_DDL.sql
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dh_demo}
+      POSTGRES_USER: ${POSTGRES_USER:-dh_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dh_admin_demo_2026}
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:-dh_demo_reader_2026}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-dh_app_demo_2026}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./sql:/migrations:ro
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: dh-chatbot-backend
+    environment:
+      DATABASE_URL: postgresql://dh_demo_reader:${DEMO_READER_PASSWORD:-dh_demo_reader_2026}@postgres:5432/${POSTGRES_DB:-dh_demo}
+      APP_DATABASE_URL: postgresql://dh_app:${APP_DB_PASSWORD:-dh_app_demo_2026}@postgres:5432/dh_app
+      AI_PROVIDER: ${AI_PROVIDER:-auto}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      SHOW_SQL: ${SHOW_SQL:-true}
+      QUERY_TIMEOUT_MS: ${QUERY_TIMEOUT_MS:-10000}
+      MAX_ROWS: ${MAX_ROWS:-100}
+      TOOL_TRANSPORT: ${TOOL_TRANSPORT:-mcp}
+      MCP_SERVER_URL: ${MCP_SERVER_URL:-http://mcp:8001/mcp}
+      MCP_CALL_TIMEOUT_SECONDS: ${MCP_CALL_TIMEOUT_SECONDS:-20}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@gmail.com}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-DH Media Administrator}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      AUTH_SESSION_TTL_HOURS: ${AUTH_SESSION_TTL_HOURS:-168}
+      AUTH_MAX_ATTEMPTS: ${AUTH_MAX_ATTEMPTS:-5}
+      AUTH_LOCK_MINUTES: ${AUTH_LOCK_MINUTES:-15}
+      METADATA_ROOT: /app/runtime_metadata
+    volumes:
+      - dh_ai_metadata:/app/runtime_metadata
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      app-db-migrate:
+        condition: service_completed_successfully
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: ./backend
+    container_name: dh-chatbot-mcp
+    command: ["python", "-m", "app.mcp_server"]
+    environment:
+      DATABASE_URL: postgresql://dh_demo_reader:${DEMO_READER_PASSWORD:-dh_demo_reader_2026}@postgres:5432/${POSTGRES_DB:-dh_demo}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8001
+      MCP_TRANSPORT: streamable-http
+      SHOW_SQL: ${SHOW_SQL:-true}
+      QUERY_TIMEOUT_MS: ${QUERY_TIMEOUT_MS:-10000}
+      MAX_ROWS: ${MAX_ROWS:-100}
+      METADATA_ROOT: /app/runtime_metadata
+    volumes:
+      - dh_ai_metadata:/app/runtime_metadata
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8001),2); s.close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./backend
+    container_name: dh-chatbot-web
+    command: ["streamlit", "run", "web/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "${WEB_PORT:-8501}:8501"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dh_chatbot_pgdata:
+    name: dh_chatbot_pgdata
+  dh_ai_metadata:
+    name: dh_chatbot_ai_metadata

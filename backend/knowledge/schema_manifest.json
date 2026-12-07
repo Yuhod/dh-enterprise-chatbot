@@ -1,0 +1,3001 @@
+{
+  "source_workbook": "Data_Dictionary_RAG_Working_Copy.xlsx",
+  "policy": {
+    "canonical_tables": "Tables sheet plus business-confirmed overrides in BUSINESS_CONFIRMED_EXTRA_TABLES",
+    "canonical_columns": "Detail sheet first; Columns sheet supplies missing metadata",
+    "database_schemas": [
+      "dw",
+      "mart"
+    ],
+    "semantic_storage": "Backend files and RAG index, not PostgreSQL"
+  },
+  "counts": {
+    "tables": 49,
+    "dw_tables": 45,
+    "mart_tables": 4,
+    "columns": 267,
+    "technical_columns": 6
+  },
+  "tables": [
+    {
+      "sequence": 1,
+      "business_name": "Dim_Company",
+      "physical_name": "dim_company",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục công ty trong hệ sinh thái DH Media, dùng để phân loại dữ liệu theo đơn vị order hoặc được phân phối.",
+      "detail_sheet": "Dim_Company",
+      "columns": [
+        {
+          "business_name": "Company_ID",
+          "physical_name": "company_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã công ty",
+          "rule": "1:1",
+          "origin": "detail:Dim_Company"
+        },
+        {
+          "business_name": "Company_Name",
+          "physical_name": "company_name",
+          "pg_type": "varchar(255)",
+          "nullable": false,
+          "description": "Tên công ty",
+          "rule": "1:1",
+          "origin": "detail:Dim_Company"
+        }
+      ]
+    },
+    {
+      "sequence": 2,
+      "business_name": "Dim_Department",
+      "physical_name": "dim_department",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục phòng ban thuộc các công ty, phục vụ phân tích hoạt động theo cơ cấu tổ chức.",
+      "detail_sheet": "Dim_Department",
+      "columns": [
+        {
+          "business_name": "Department_ID",
+          "physical_name": "department_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã phòng ban",
+          "rule": "1:1",
+          "origin": "detail:Dim_Department"
+        },
+        {
+          "business_name": "Company_ID",
+          "physical_name": "company_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã công ty",
+          "rule": "1:1",
+          "origin": "detail:Dim_Department"
+        },
+        {
+          "business_name": "Department_Name",
+          "physical_name": "department_name",
+          "pg_type": "varchar(255)",
+          "nullable": false,
+          "description": "Tên phòng ban",
+          "rule": "1:1",
+          "origin": "detail:Dim_Department"
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "business_name": "Dim_Order_Employee",
+      "physical_name": "dim_order_employee",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục nhân viên tạo yêu cầu đặt hàng (Order) hoặc PO trong hệ thống sản xuất.",
+      "detail_sheet": "Dim_Order_Employee",
+      "columns": [
+        {
+          "business_name": "Order_Employee_ID",
+          "physical_name": "order_employee_id",
+          "pg_type": "text",
+          "nullable": false,
+          "description": "Mã nhân viên order",
+          "rule": "1:1",
+          "origin": "detail:Dim_Order_Employee"
+        },
+        {
+          "business_name": "Department_ID",
+          "physical_name": "department_id",
+          "pg_type": "text",
+          "nullable": false,
+          "description": "Mã phòng ban của nhân viên order",
+          "rule": "1:1",
+          "origin": "detail:Dim_Order_Employee"
+        },
+        {
+          "business_name": "Employee_Name",
+          "physical_name": "employee_name",
+          "pg_type": "text",
+          "nullable": false,
+          "description": "Tên nhân viên order",
+          "rule": "1:1",
+          "origin": "detail:Dim_Order_Employee"
+        },
+        {
+          "business_name": "Position",
+          "physical_name": "position",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Order_Employee"
+        },
+        {
+          "business_name": "Role",
+          "physical_name": "role",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Chức vụ",
+          "rule": "",
+          "origin": "Columns"
+        },
+        {
+          "business_name": "Team",
+          "physical_name": "team",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Team",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 4,
+      "business_name": "Dim_Project",
+      "physical_name": "dim_project",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục dự án/chương trình sản xuất nội dung của DH Media.",
+      "detail_sheet": "Dim_Project",
+      "columns": [
+        {
+          "business_name": "Project_ID",
+          "physical_name": "project_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã dự án",
+          "rule": "1:1",
+          "origin": "detail:Dim_Project"
+        },
+        {
+          "business_name": "Project_Name",
+          "physical_name": "project_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên dự án",
+          "rule": "1:1",
+          "origin": "detail:Dim_Project"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "1:1",
+          "origin": "detail:Dim_Project"
+        },
+        {
+          "business_name": "Note",
+          "physical_name": "note",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Ghi chú",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 5,
+      "business_name": "Dim_Sub_Project",
+      "physical_name": "dim_sub_project",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục dự án con thuộc từng dự án chính, phục vụ quản lý các dòng nhạc cụ thể trong từng dự án.",
+      "detail_sheet": "Dim_Sub_Project",
+      "columns": [
+        {
+          "business_name": "Sub_Project_ID",
+          "physical_name": "sub_project_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã dự án con",
+          "rule": "1:1",
+          "origin": "detail:Dim_Sub_Project"
+        },
+        {
+          "business_name": "Project_ID",
+          "physical_name": "project_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã dự án",
+          "rule": "1:1",
+          "origin": "detail:Dim_Sub_Project"
+        },
+        {
+          "business_name": "Sub_Project_Name",
+          "physical_name": "sub_project_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên dự án con",
+          "rule": "1:1",
+          "origin": "detail:Dim_Sub_Project"
+        },
+        {
+          "business_name": "Description",
+          "physical_name": "description",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Sub_Project"
+        },
+        {
+          "business_name": "Project",
+          "physical_name": "project",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Dự án",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 6,
+      "business_name": "Dim_Repository",
+      "physical_name": "dim_repository",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục kho lưu trữ tài nguyên thuộc các dự án và dự án con.",
+      "detail_sheet": "Dim_Repository",
+      "columns": [
+        {
+          "business_name": "Repository_ID",
+          "physical_name": "repository_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã kho",
+          "rule": "1:1",
+          "origin": "detail:Dim_Repository"
+        },
+        {
+          "business_name": "Sub_Project_ID",
+          "physical_name": "sub_project_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã dự án con",
+          "rule": "1:1",
+          "origin": "detail:Dim_Repository"
+        },
+        {
+          "business_name": "Repository_Name",
+          "physical_name": "repository_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên kho",
+          "rule": "1:1",
+          "origin": "detail:Dim_Repository"
+        },
+        {
+          "business_name": "Project",
+          "physical_name": "project",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Dự án",
+          "rule": "",
+          "origin": "Columns"
+        },
+        {
+          "business_name": "Note",
+          "physical_name": "note",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Ghi chú",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 7,
+      "business_name": "Dim_Resource",
+      "physical_name": "dim_resource",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục tài nguyên nội dung (nhạc, video, footage...) được sản xuất hoặc sử dụng trong hệ thống.",
+      "detail_sheet": "Dim_Resource",
+      "columns": [
+        {
+          "business_name": "Resource_ID",
+          "physical_name": "resource_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã tài nguyên",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Repository_ID",
+          "physical_name": "repository_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã kho",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Resource_Name",
+          "physical_name": "resource_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên tài nguyên",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Acceptance_Score",
+          "physical_name": "acceptance_score",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Điểm nghiệm thu",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Acceptance_Cost",
+          "physical_name": "acceptance_cost",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Chi phí nghiệm thu",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Acceptance_Date",
+          "physical_name": "acceptance_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày nghiệm thu",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Production_Plan_Detail_ID",
+          "physical_name": "production_plan_detail_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã chi tiết kế hoạch sản xuất",
+          "rule": "FK → x_music_plan_detail (nullable – có thể bỏ qua KHSX)",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "- Nếu cột state trong bảng x_music_song có giá trị là 'approved' và cột produce_state = 6 thì status sẽ là 'Không nghiệm thu'\n- Nếu cột state trong bảng x_music_song có giá trị là 'approved' và cột produce_state != 6 thì status sẽ là 'Đã nghiệm thu'\n- Nếu cột state trong bảng x_music_song có giá trị là 'draft' thì status sẽ là 'Đang sản  xuất'",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "SO_ID",
+          "physical_name": "so_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã Sale Order nối sang bảng Dim_SO",
+          "rule": "FK → sale_order",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "PO_Detail_ID",
+          "physical_name": "po_detail_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "FK → purchase_order_line",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Song_Code",
+          "physical_name": "song_code",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource"
+        },
+        {
+          "business_name": "Project_ID",
+          "physical_name": "project_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã dự án",
+          "rule": "",
+          "origin": "Columns"
+        },
+        {
+          "business_name": "PO_ID",
+          "physical_name": "po_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã Purchase Order nối sang bảng Dim_PO",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 8,
+      "business_name": "Dim_Purchased_Resource",
+      "physical_name": "dim_purchased_resource",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục tài nguyên được mua từ bên ngoài hoặc đối tác, phục vụ theo dõi quy trình thu mua.",
+      "detail_sheet": "Dim_Purchased_Resource",
+      "columns": [
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã DH Stock của TN đó",
+          "rule": "1:1",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Resources_Name",
+          "physical_name": "resources_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên TN đó",
+          "rule": "1:1",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Repository",
+          "physical_name": "repository_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã kho",
+          "rule": "Tên file Excel chứa các bài đó",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Partner_ID",
+          "physical_name": "partner_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã đối tác",
+          "rule": "1:1",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Buy_Date",
+          "physical_name": "buy_date",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Ngày mua",
+          "rule": "1:1",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Repository_Type",
+          "physical_name": "repository_type",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Loại kho (Trả 1 lần hay trả nhiều lần)",
+          "rule": "1:1",
+          "origin": "detail:Dim_Purchased_Resource"
+        },
+        {
+          "business_name": "Sub_Project_ID",
+          "physical_name": "sub_project_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Lấy mã của \"Không có dự án con\" ứng với từng dự án trong file \nMapping từ repository sang sheet nguồn thu mua | Thông tin kho nhạc thu mua để lấy ra dự án sau đó tìm các mã của dự án con \"Không có dự án con\" ứng với từng dự án trong bảng dim sub project",
+          "origin": "detail:Dim_Purchased_Resource"
+        }
+      ]
+    },
+    {
+      "sequence": 9,
+      "business_name": "Dim_Channel",
+      "physical_name": "dim_channel",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục kênh YouTube hoặc nền tảng phân phối nội dung do DH Media quản lý.",
+      "detail_sheet": "Dim_Channel",
+      "columns": [
+        {
+          "business_name": "Channel_ID",
+          "physical_name": "channel_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã kênh",
+          "rule": "1:1",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Channel_Name",
+          "physical_name": "channel_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên kênh",
+          "rule": "1:1",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Company_Name",
+          "physical_name": "company_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Employee_Name",
+          "physical_name": "employee_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên nhân viên",
+          "rule": "Map UserID của bảng Channel_User sang cột ID của bảng User trong channel.service.organization để lấy Full Name",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Project_ID",
+          "physical_name": "project_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã dự án",
+          "rule": "Join Channel.Id = Channel_Project.ChannelId. Một Channel có thể thuộc nhiều Project.",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Sub_Project_ID",
+          "physical_name": "sub_project_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã dự án con",
+          "rule": "Join Channel_Project.ProjectId = Project.Id. Nếu Project có ParentId thì Project hiện tại là Sub Project; ParentId là Project cha.",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Link",
+          "physical_name": "link",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Link kênh",
+          "rule": "Theo quy tắc:\nhttps://www.youtube.com/channel/<YoutubeChannelId>",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Network",
+          "physical_name": "network",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Map id trong bảng network vào networkid trong bảng cms và lấy id trong bảng cms map sang trường cmsid của bảng channel_deal để map với channelid",
+          "origin": "detail:Dim_Channel"
+        },
+        {
+          "business_name": "Company",
+          "physical_name": "company",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Công ty",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 10,
+      "business_name": "Dim_Artist",
+      "physical_name": "dim_artist",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục các nghệ sĩ từ báo cáo distro",
+      "detail_sheet": "Dim_Artist",
+      "columns": [
+        {
+          "business_name": "Artist_ID",
+          "physical_name": "artist_id",
+          "pg_type": "varchar(255)",
+          "nullable": false,
+          "description": "Mã nghệ sĩ",
+          "rule": "1:1 và\n x_is_artist = TRUE",
+          "origin": "detail:Dim_Artist"
+        },
+        {
+          "business_name": "Artist_Name",
+          "physical_name": "artist_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên nghệ sĩ",
+          "rule": "1:1",
+          "origin": "detail:Dim_Artist"
+        }
+      ]
+    },
+    {
+      "sequence": 11,
+      "business_name": "Dim_Platform",
+      "physical_name": "dim_platform",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục các nền tảng phát hành nhạc từ báo cáo distro",
+      "detail_sheet": "Dim_Platform",
+      "columns": [
+        {
+          "business_name": "Platform_id",
+          "physical_name": "platform_id",
+          "pg_type": "varchar(255)",
+          "nullable": false,
+          "description": "Mã nền tảng",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Dim_Platform"
+        },
+        {
+          "business_name": "platform_name",
+          "physical_name": "platform_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên nền tảng",
+          "rule": "Lấy distinct",
+          "origin": "detail:Dim_Platform"
+        }
+      ]
+    },
+    {
+      "sequence": 12,
+      "business_name": "Dim_NET",
+      "physical_name": "dim_net",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục các NET để bật kênh",
+      "detail_sheet": "Dim_NET",
+      "columns": [
+        {
+          "business_name": "NET_ID",
+          "physical_name": "net_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã NET",
+          "rule": "1:1",
+          "origin": "detail:Dim_NET"
+        },
+        {
+          "business_name": "NET_Name",
+          "physical_name": "net_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên NET",
+          "rule": "1:1",
+          "origin": "detail:Dim_NET"
+        }
+      ]
+    },
+    {
+      "sequence": 13,
+      "business_name": "Dim_Partners",
+      "physical_name": "dim_partners",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục các đối tác (Đối với tài nguyên thu mua)",
+      "detail_sheet": "Dim_Partners",
+      "columns": [
+        {
+          "business_name": "Partner_ID",
+          "physical_name": "partner_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã đối tác",
+          "rule": "mã tự sinh",
+          "origin": "detail:Dim_Partners"
+        },
+        {
+          "business_name": "Partner_Name",
+          "physical_name": "partner_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên đối tác",
+          "rule": "1:1",
+          "origin": "detail:Dim_Partners"
+        }
+      ]
+    },
+    {
+      "sequence": 14,
+      "business_name": "Dim_Video",
+      "physical_name": "dim_video",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục video được đăng tải trên các kênh, chứa thông tin metadata của video (Trong mô tả của video có mã ISRC).",
+      "detail_sheet": "Dim_Video",
+      "columns": [
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã video",
+          "rule": "1:1",
+          "origin": "detail:Dim_Video"
+        },
+        {
+          "business_name": "Channel_ID",
+          "physical_name": "channel_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã kênh",
+          "rule": "1:1",
+          "origin": "detail:Dim_Video"
+        },
+        {
+          "business_name": "Video_URL",
+          "physical_name": "video_url",
+          "pg_type": "varchar(500)",
+          "nullable": true,
+          "description": "Đường dẫn video",
+          "rule": "Theo rule:\nhttps://www.youtube.com/watch?v= <YoutubeVideoId>",
+          "origin": "detail:Dim_Video"
+        },
+        {
+          "business_name": "Published_Date",
+          "physical_name": "published_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày phát hành",
+          "rule": "1:1",
+          "origin": "detail:Dim_Video"
+        },
+        {
+          "business_name": "Video_Name",
+          "physical_name": "video_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên video",
+          "rule": "1:1",
+          "origin": "detail:Dim_Video"
+        }
+      ]
+    },
+    {
+      "sequence": 15,
+      "business_name": "Dim_Stock",
+      "physical_name": "dim_stock",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục các tài nguyên được lưu trữ trên DH Stock đã nghiệm thu và sẵn sàng khai thác.",
+      "detail_sheet": "Dim_Stock",
+      "columns": [
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã DH Stock",
+          "rule": "1:1",
+          "origin": "detail:Dim_Stock"
+        },
+        {
+          "business_name": "Name",
+          "physical_name": "name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Stock"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "1:1",
+          "origin": "detail:Dim_Stock"
+        },
+        {
+          "business_name": "Stock_Stored_Date",
+          "physical_name": "stock_stored_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày lưu kho",
+          "rule": "1:1",
+          "origin": "detail:Dim_Stock"
+        },
+        {
+          "business_name": "Resource_Age_Days",
+          "physical_name": "resource_age_days",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Số ngày tồn kho tài nguyên",
+          "rule": "Resource_Age_Days = Today -  Stock_Stored_Date",
+          "origin": "detail:Dim_Stock"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "- Có các giá trị sau:\n+ Hàng nguội (Số tài nguyên không được published lên bất kì video nào trong 30 ngày gần nhất tình từ today, map từ mã stock của resource_file_info sang bảng resource để map trường ResourceFileId và map từ id trong bảng resource sang ResourcesId để lấy ra các ResourcesId và từ ResourcesId map sang trường id của bảng editing để lấy trường EditingFileId và từ EditingFileId map sang mã biên tập trong video\n+ Lưu kho: Có trạng thái trong cột ToStatus của bảng resource_storage_history là 'Archived'\n+ Sử dụng: Các tài nguyên đã thành video publish, map từ bảng channel-video-info mà có trường  \"Code\" và map tường code đó sang bảng editing trường \"EditingFileId\" lấy ra được trường ID từ đó map sang bảng resource_editing trường \"EditingId\" để lấy ra \"ResourcesId\" sau đó từ \"ResourcesId\" map sang bảng resource để lấy các tài nguyên có mã DHFA và đối chiếu với cột ID trong bảng resource_files, tài nguyên nào có trong cả 2 bên thì là \"Sử dụng\"\n+ Tồn kho: Những tài nguyên còn lại",
+          "origin": "detail:Dim_Stock"
+        }
+      ]
+    },
+    {
+      "sequence": 16,
+      "business_name": "Dim_Distributed_Employee",
+      "physical_name": "dim_distributed_employee",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục nhân viên nhận tài nguyên từ DH Stock để sử dụng hoặc khai thác.",
+      "detail_sheet": "Dim_Distributed_Employee",
+      "columns": [
+        {
+          "business_name": "Emp_ID",
+          "physical_name": "emp_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã nhân viên được phân phối",
+          "rule": "User ID (GUID) - khóa chính nhân viên trong DH",
+          "origin": "detail:Dim_Distributed_Employee"
+        },
+        {
+          "business_name": "Department_ID",
+          "physical_name": "department_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Phòng ban",
+          "rule": "Department ID (INT) - join với users.Id = user_departments.UserId",
+          "origin": "detail:Dim_Distributed_Employee"
+        },
+        {
+          "business_name": "Emp_Name",
+          "physical_name": "emp_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên nhân viên",
+          "rule": "1:1",
+          "origin": "detail:Dim_Distributed_Employee"
+        },
+        {
+          "business_name": "Team",
+          "physical_name": "team",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Team",
+          "rule": "",
+          "origin": "detail:Dim_Distributed_Employee"
+        },
+        {
+          "business_name": "Role",
+          "physical_name": "role",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Chức vụ",
+          "rule": "1:1",
+          "origin": "detail:Dim_Distributed_Employee"
+        }
+      ]
+    },
+    {
+      "sequence": 17,
+      "business_name": "Dim_Resource_before_erp",
+      "physical_name": "dim_resource_before_erp",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Danh mục tài nguyên lịch sử được tạo trước khi triển khai ERP.",
+      "detail_sheet": "Dim_Resource_before_erp",
+      "columns": [
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "ISRC",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "Resource_Name",
+          "physical_name": "resource_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên TN đó",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "Aceptance_Score",
+          "physical_name": "aceptance_score",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Điểm nghiệm thu",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "Aceptance_Price",
+          "physical_name": "aceptance_price",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Giá nghiệm thu",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "A&R",
+          "physical_name": "a_and_r",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "A&R phụ trách",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "Artist",
+          "physical_name": "artist",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Nghệ sĩ",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "SubProject_ID",
+          "physical_name": "subproject_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Map từ Subgerne trong file mapping theo tên sang dim sub project để lấy ra các subproject id của từng subgerne",
+          "origin": "detail:Dim_Resource_before_erp"
+        },
+        {
+          "business_name": "Resource_ID (DH_Stock_ID)",
+          "physical_name": "resource_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã TN trước khi có ERP",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 18,
+      "business_name": "Dim_Purchase_Order",
+      "physical_name": "dim_purchase_order",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Dữ liệu phát sinh đơn đặt hàng (Purchase Order), ghi nhận yêu cầu sản xuất hoặc thu mua tài nguyên.",
+      "detail_sheet": "Dim_PO",
+      "columns": [
+        {
+          "business_name": "PO_ID",
+          "physical_name": "po_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã PO",
+          "rule": "1:1",
+          "origin": "detail:Dim_PO"
+        },
+        {
+          "business_name": "PO_Created_Date",
+          "physical_name": "po_created_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày tạo PO",
+          "rule": "1:1",
+          "origin": "detail:Dim_PO"
+        },
+        {
+          "business_name": "Order_Employee_ID",
+          "physical_name": "order_employee_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã nhân viên đặt hàng",
+          "rule": "1:1",
+          "origin": "detail:Dim_PO"
+        },
+        {
+          "business_name": "Ordering_Company",
+          "physical_name": "ordering_company",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Công ty đặt hàng",
+          "rule": "1:1",
+          "origin": "detail:Dim_PO"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái (Nháp, Xác nhận, Từ chối.... (còn nữa)",
+          "rule": "Lấy trạng thái của ngày update gần nhất",
+          "origin": "detail:Dim_PO"
+        },
+        {
+          "business_name": "PO_Confirmed_Date",
+          "physical_name": "po_confirmed_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày xác nhận PO",
+          "rule": "1:1",
+          "origin": "detail:Dim_PO"
+        }
+      ]
+    },
+    {
+      "sequence": 19,
+      "business_name": "Dim_Sale_Order",
+      "physical_name": "dim_sale_order",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Dữ liệu phát sinh lệnh sản xuất (Sales Order), theo dõi quá trình thực hiện yêu cầu từ PO.",
+      "detail_sheet": "Dim_SO",
+      "columns": [
+        {
+          "business_name": "SO_ID",
+          "physical_name": "so_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã SO",
+          "rule": "1:1",
+          "origin": "detail:Dim_SO"
+        },
+        {
+          "business_name": "PO_ID",
+          "physical_name": "po_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã PO",
+          "rule": "1:1",
+          "origin": "detail:Dim_SO"
+        },
+        {
+          "business_name": "SO_Created_Date",
+          "physical_name": "so_created_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày tạo SO",
+          "rule": "1:1",
+          "origin": "detail:Dim_SO"
+        },
+        {
+          "business_name": "SO_Confirmed_Date",
+          "physical_name": "so_confirmed_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày xác nhận SO",
+          "rule": "1:1",
+          "origin": "detail:Dim_SO"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "1:1",
+          "origin": "detail:Dim_SO"
+        }
+      ]
+    },
+    {
+      "sequence": 20,
+      "business_name": "Fact_Sale_Order_Detail",
+      "physical_name": "fact_sale_order_detail",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Chi tiết từng hạng mục sản xuất trong SO, bao gồm số lượng, deadline và hình thức sử dụng.",
+      "detail_sheet": "Fact_SO_Detail",
+      "columns": [
+        {
+          "business_name": "SO_Detail_ID",
+          "physical_name": "so_detail_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã chi tiết SO",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "SO_ID",
+          "physical_name": "so_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã SO",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Repository",
+          "physical_name": "repository",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Kho tài nguyên",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Song_Qty",
+          "physical_name": "song_qty",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượng bài hát",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Deadline",
+          "physical_name": "deadline",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Hạn hoàn thành",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Expected_Score",
+          "physical_name": "expected_score",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Điểm kỳ vọng",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Production_Qty",
+          "physical_name": "production_qty",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượng sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        },
+        {
+          "business_name": "Pending_Qty",
+          "physical_name": "pending_qty",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượng chờ",
+          "rule": "1:1",
+          "origin": "detail:Fact_SO_Detail"
+        }
+      ]
+    },
+    {
+      "sequence": 21,
+      "business_name": "Fact_Production_Plan",
+      "physical_name": "fact_production_plan",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu kế hoạch sản xuất tổng thể, theo dõi tiến độ và trạng thái sản xuất.",
+      "detail_sheet": "Dim_KHSX",
+      "columns": [
+        {
+          "business_name": "Production_Plan_ID",
+          "physical_name": "production_plan_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã kế hoạch sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        },
+        {
+          "business_name": "Plan_Name",
+          "physical_name": "plan_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên kế hoạch sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        },
+        {
+          "business_name": "Created_Date",
+          "physical_name": "created_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày tạo",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        },
+        {
+          "business_name": "Production_Month",
+          "physical_name": "production_month",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Tháng sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        },
+        {
+          "business_name": "Created_By",
+          "physical_name": "created_by",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Người tạo",
+          "rule": "1:1",
+          "origin": "detail:Dim_KHSX"
+        }
+      ]
+    },
+    {
+      "sequence": 22,
+      "business_name": "Fact_Production_Plan_Detail",
+      "physical_name": "fact_production_plan_detail",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Chi tiết tài nguyên thuộc từng kế hoạch sản xuất, phục vụ theo dõi nghiệm thu và tiến độ.",
+      "detail_sheet": "Fact_KHSX_Detail",
+      "columns": [
+        {
+          "business_name": "Production_Plan_Detail_ID",
+          "physical_name": "production_plan_detail_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã chi tiết kế hoạch sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Fact_KHSX_Detail"
+        },
+        {
+          "business_name": "Production_Plan_ID",
+          "physical_name": "production_plan_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã kế hoạch sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Fact_KHSX_Detail"
+        },
+        {
+          "business_name": "SO_Detail_ID",
+          "physical_name": "so_detail_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã SO Detail",
+          "rule": "Map từ cột plan_id sang bảng x_music_plan_line để lấy cột sale_line_id (SO_Detail)",
+          "origin": "detail:Fact_KHSX_Detail"
+        },
+        {
+          "business_name": "Production_Manager",
+          "physical_name": "production_manager",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Quản lý sản xuất",
+          "rule": "1:1",
+          "origin": "detail:Fact_KHSX_Detail"
+        },
+        {
+          "business_name": "AR_Manager",
+          "physical_name": "ar_manager",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "A&R phụ trách",
+          "rule": "1:1",
+          "origin": "detail:Fact_KHSX_Detail"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Fact_KHSX_Detail"
+        }
+      ]
+    },
+    {
+      "sequence": 23,
+      "business_name": "Fact_Artist_Assignment",
+      "physical_name": "fact_artist_assignment",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Ghi nhận nghệ sĩ được phân công cho từng chi tiết kế hoạch sản xuất.",
+      "detail_sheet": "Fact_Artist_Assignment",
+      "columns": [
+        {
+          "business_name": "Production_Plan_Detail_ID",
+          "physical_name": "production_plan_detail_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã chi tiết kế hoạch sản xuất",
+          "rule": "FK → x_music_plan_detail",
+          "origin": "detail:Fact_Artist_Assignment"
+        },
+        {
+          "business_name": "Artist_ID",
+          "physical_name": "artist_id",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Mã nghệ sĩ",
+          "rule": "1:1",
+          "origin": "detail:Fact_Artist_Assignment"
+        },
+        {
+          "business_name": "Artist_Name",
+          "physical_name": "artist_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên nghệ sĩ",
+          "rule": "JOIN qua partner_id",
+          "origin": "detail:Fact_Artist_Assignment"
+        }
+      ]
+    },
+    {
+      "sequence": 24,
+      "business_name": "Fact_Editing",
+      "physical_name": "fact_editing",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu sử dụng tài nguyên DH Stock để biên tập và tạo thành phẩm video.",
+      "detail_sheet": "Fact_Editing",
+      "columns": [
+        {
+          "business_name": "Editing_ID",
+          "physical_name": "editing_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã biên tập",
+          "rule": "1:1",
+          "origin": "detail:Fact_Editing"
+        },
+        {
+          "business_name": "Editing_Code",
+          "physical_name": "editing_code",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã biên tập",
+          "rule": "1:1",
+          "origin": "detail:Fact_Editing"
+        },
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã DH Stock",
+          "rule": "Chỉ lấy những ID có resourceType = 0 \nMapping sang bảng Resource_Editings và từ trường ID ứng với ResourceFileId ở bảng Editings lấy ra trường ResourceFileId",
+          "origin": "detail:Fact_Editing"
+        },
+        {
+          "business_name": "Position",
+          "physical_name": "position",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Vị trí",
+          "rule": "Position chính là thứ tự sắp xếp (1-based index) của tài nguyên trong chính phiên biên tập đó, tăng dần theo thời gian bắt đầu (StartTime) trên dòng thời gian.",
+          "origin": "detail:Fact_Editing"
+        },
+        {
+          "business_name": "Duration",
+          "physical_name": "duration",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Thời lượng",
+          "rule": "Thời lượng đoạn cắt của tài nguyên được dùng trên dòng thời gian = (re.EndTime - re.StartTime).",
+          "origin": "detail:Fact_Editing"
+        }
+      ]
+    },
+    {
+      "sequence": 25,
+      "business_name": "Fact_Music_Evaluation",
+      "physical_name": "fact_music_evaluation",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Kết quả đánh giá chất lượng tài nguyên âm nhạc sau sản xuất theo các tiêu chí nội bộ và marketing.",
+      "detail_sheet": "Fact_Music_Evaluation",
+      "columns": [
+        {
+          "business_name": "Music_Evaluation_ID",
+          "physical_name": "music_evaluation_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã chấm nhạc",
+          "rule": "1:1",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Resource_ID",
+          "physical_name": "resource_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã tài nguyên",
+          "rule": "1:1",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Version",
+          "physical_name": "version",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Phiên bản",
+          "rule": "Số thứ tự đánh theo ngày upload của từng songcode",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Internal_Score",
+          "physical_name": "internal_score",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Điểm nội bộ",
+          "rule": "Chỉ lấy những điểm mà được Hà Ngọc Tùng nhận xét",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Marketing_Score",
+          "physical_name": "marketing_score",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Điểm Marketing",
+          "rule": "1:1",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Status",
+          "physical_name": "status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái",
+          "rule": "1:1",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Comment",
+          "physical_name": "comment",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Nhận xét",
+          "rule": "Enum: 0=None (Chưa kết luận), 1=Ok (Đạt),  2=NotOk (Không đạt), 3=NeedEditing (Cần sửa)",
+          "origin": "detail:Fact_Music_Evaluation"
+        },
+        {
+          "business_name": "Review_Date",
+          "physical_name": "review_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày nhận xét",
+          "rule": "1:1",
+          "origin": "detail:Fact_Music_Evaluation"
+        }
+      ]
+    },
+    {
+      "sequence": 26,
+      "business_name": "Fact_Evaluation_Assignment",
+      "physical_name": "fact_evaluation_assignment",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Ghi nhận việc phân công nhân sự thực hiện chấm điểm tài nguyên âm nhạc.",
+      "detail_sheet": "Fact_Evaluation_Assignment",
+      "columns": [
+        {
+          "business_name": "Music_Evaluation_ID",
+          "physical_name": "music_evaluation_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã chấm nhạc",
+          "rule": "Mã tự sinh (Theo ID của Fact_Music_Evaluation",
+          "origin": "detail:Fact_Evaluation_Assignment"
+        },
+        {
+          "business_name": "Reviewer_ID",
+          "physical_name": "reviewer_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã người chấm",
+          "rule": "1:1",
+          "origin": "detail:Fact_Evaluation_Assignment"
+        },
+        {
+          "business_name": "Score",
+          "physical_name": "score",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Điểm",
+          "rule": "1:1",
+          "origin": "detail:Fact_Evaluation_Assignment"
+        },
+        {
+          "business_name": "Reviewer_Name",
+          "physical_name": "reviewer_name",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Tên người chấm",
+          "rule": "1:1",
+          "origin": "detail:Fact_Evaluation_Assignment"
+        }
+      ]
+    },
+    {
+      "sequence": 27,
+      "business_name": "Fact_Distribution",
+      "physical_name": "fact_distribution",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu phân phối tài nguyên từ DH Stock đến các bộ phận, nhân sự hoặc kênh khai thác.",
+      "detail_sheet": "Fact_Distribution",
+      "columns": [
+        {
+          "business_name": "Distribution_ID",
+          "physical_name": "distribution_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã phân phối",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã DH Stock",
+          "rule": "Map trường ResourceFileInfoId từ bảng distribution_media_history  sang trường ID của bảng resource_file_info để lấy ra trường resourcefileid",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Distribution_Date",
+          "physical_name": "distribution_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày phân phối",
+          "rule": "Timestamp - Ngày giờ phân phối tài nguyên",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Recipient_Company",
+          "physical_name": "recipient_company",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Công ty nhận phân phối",
+          "rule": "Cần join qua ProjectData hoặc ChannelData →  Channel → Company. Nếu không có, để 'Dùng chung'",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Department",
+          "physical_name": "department",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Phòng ban",
+          "rule": "Comma-separated GUIDs - cần unnest và join với organization.Department.Id để lấy tên department",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Team",
+          "physical_name": "team",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Nhóm làm việc",
+          "rule": "Join distribution_media_history.GroupData với  groups.Id để lấy tên team/nhóm",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Employee",
+          "physical_name": "employee",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Nhân sự",
+          "rule": "Join UserData (comma-separated GUIDs) với users.Id - unnest UserData và lấy DisplayName của từng nhân viên nhận",
+          "origin": "detail:Fact_Distribution"
+        },
+        {
+          "business_name": "Distributed_Employee_ID",
+          "physical_name": "distributed_employee_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã nhân viên được phân phối",
+          "rule": "GUID - ID nhân viên thực hiện phân phối (distributor)",
+          "origin": "detail:Fact_Distribution"
+        }
+      ]
+    },
+    {
+      "sequence": 28,
+      "business_name": "Fact_Label_Operation",
+      "physical_name": "fact_label_operation",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu vận hành phát hành nhạc, cấp mã ISRC và quản lý trạng thái phát hành tài nguyên.",
+      "detail_sheet": "Fact_Label_Operation",
+      "columns": [
+        {
+          "business_name": "Resource_ID",
+          "physical_name": "resource_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã tài nguyên",
+          "rule": "FK -> Dim_Resource (Chỉ lấy những bản ghi có x_music_song.active là true)",
+          "origin": "detail:Fact_Label_Operation"
+        },
+        {
+          "business_name": "Release_Status",
+          "physical_name": "release_status",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Trạng thái phát hành",
+          "rule": "FK -> x_release_state",
+          "origin": "detail:Fact_Label_Operation"
+        },
+        {
+          "business_name": "Release_Date",
+          "physical_name": "release_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày phát hành",
+          "rule": "1:1",
+          "origin": "detail:Fact_Label_Operation"
+        },
+        {
+          "business_name": "Acceptance_URL",
+          "physical_name": "acceptance_url",
+          "pg_type": "varchar(500)",
+          "nullable": true,
+          "description": "Đường dẫn nghiệm thu",
+          "rule": "JOIN qua purchase_order_id",
+          "origin": "detail:Fact_Label_Operation"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "1:1",
+          "origin": "detail:Fact_Label_Operation"
+        },
+        {
+          "business_name": "Distributor",
+          "physical_name": "distributor",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Nhà phân phối",
+          "rule": "FK → x_music_distro",
+          "origin": "detail:Fact_Label_Operation"
+        }
+      ]
+    },
+    {
+      "sequence": 29,
+      "business_name": "Fact_YouTube_Operation",
+      "physical_name": "fact_youtube_operation",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu vận hành YouTube bao gồm CID, ISRC, Net và thông tin upload lên hệ thống YouTube.",
+      "detail_sheet": "Fact_YouTube_Operation",
+      "columns": [
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã DH Stock",
+          "rule": "Chỉ lấy  các tài nguyên có mã DH Stock",
+          "origin": "detail:Fact_YouTube_Operation"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "1:1",
+          "origin": "detail:Fact_YouTube_Operation"
+        },
+        {
+          "business_name": "CID",
+          "physical_name": "cid",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Content ID",
+          "rule": "1:1",
+          "origin": "detail:Fact_YouTube_Operation"
+        },
+        {
+          "business_name": "NET",
+          "physical_name": "net",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "NET",
+          "rule": "1:1",
+          "origin": "detail:Fact_YouTube_Operation"
+        },
+        {
+          "business_name": "Stock_URL",
+          "physical_name": "stock_url",
+          "pg_type": "varchar(500)",
+          "nullable": true,
+          "description": "Đường dẫn DH Stock",
+          "rule": "1:1",
+          "origin": "detail:Fact_YouTube_Operation"
+        },
+        {
+          "business_name": "Submitted_Date",
+          "physical_name": "submitted_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày gửi",
+          "rule": "1:1",
+          "origin": "detail:Fact_YouTube_Operation"
+        }
+      ]
+    },
+    {
+      "sequence": 30,
+      "business_name": "Fact_Revenue_YT",
+      "physical_name": "fact_revenue_yt",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu doanh thu phát sinh từ video hoặc tài nguyên trên Youtube.",
+      "detail_sheet": "Fact_Revenue_YT",
+      "columns": [
+        {
+          "business_name": "Revenue_ID",
+          "physical_name": "revenue_id",
+          "pg_type": "numeric(18,2)",
+          "nullable": false,
+          "description": "Mã doanh thu",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_Revenue_YT"
+        },
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã video",
+          "rule": "1:1",
+          "origin": "detail:Fact_Revenue_YT"
+        },
+        {
+          "business_name": "Revenue_Amount",
+          "physical_name": "revenue_amount",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Doanh thu",
+          "rule": "1:1",
+          "origin": "detail:Fact_Revenue_YT"
+        },
+        {
+          "business_name": "Revenue_Date",
+          "physical_name": "revenue_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày ghi nhận doanh thu",
+          "rule": "1:1",
+          "origin": "detail:Fact_Revenue_YT"
+        }
+      ]
+    },
+    {
+      "sequence": 31,
+      "business_name": "Fact_View_YT",
+      "physical_name": "fact_view_yt",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu lượt xem và các chỉ số hiệu suất video trên Youtube theo thời gian.",
+      "detail_sheet": "Fact_View_YT",
+      "columns": [
+        {
+          "business_name": "View_ID",
+          "physical_name": "view_id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã lượt xem",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_View_YT"
+        },
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã video",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_YT"
+        },
+        {
+          "business_name": "View_Count",
+          "physical_name": "view_count",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượt xem",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_YT"
+        },
+        {
+          "business_name": "Recorded_Date",
+          "physical_name": "recorded_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày ghi nhận",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_YT"
+        },
+        {
+          "business_name": "RPM",
+          "physical_name": "rpm",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Doanh thu trên 1.000 lượt xem (RPM)",
+          "rule": "EstimatedRevenue/ View",
+          "origin": "detail:Fact_View_YT"
+        },
+        {
+          "business_name": "Average_Watch_Time",
+          "physical_name": "average_watch_time",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Thời gian xem trung bình",
+          "rule": "",
+          "origin": "Columns"
+        },
+        {
+          "business_name": "Average_View_Rate",
+          "physical_name": "average_view_rate",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Tỷ lệ xem trung bình",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 32,
+      "business_name": "Fact_Purchase_Cost",
+      "physical_name": "fact_purchase_cost",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu chi phí phát sinh liên quan đến hoạt động thu mua tài nguyên.",
+      "detail_sheet": "Fact_Purchase_Cost",
+      "columns": [
+        {
+          "business_name": "Cost_ID",
+          "physical_name": "cost_id",
+          "pg_type": "numeric(18,2)",
+          "nullable": false,
+          "description": "Mã chi phí",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_Purchase_Cost"
+        },
+        {
+          "business_name": "Resource_ID",
+          "physical_name": "resource_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã tài nguyên",
+          "rule": "Map các mã từ Dim_Purchased_Resource sang",
+          "origin": "detail:Fact_Purchase_Cost"
+        },
+        {
+          "business_name": "Total_Cost",
+          "physical_name": "total_cost",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Tổng chi phí",
+          "rule": "Trong từng sheet sẽ là chi phí của cả năm, ở mỗi sheet lấy ở cột Total năm chia cho tổng tài nguyên trong kho đó",
+          "origin": "detail:Fact_Purchase_Cost"
+        },
+        {
+          "business_name": "Additional_Cost",
+          "physical_name": "additional_cost",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Chi phí phát sinh",
+          "rule": "Chi phí của từng tháng(Chi phí phát sinh, lấy 1:1 và chia đều cho từng TN trong kho)",
+          "origin": "detail:Fact_Purchase_Cost"
+        },
+        {
+          "business_name": "Incurred_Datetime",
+          "physical_name": "incurred_datetime",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Thời gian phát sinh",
+          "rule": "Tự sinh ngày cuối cùng của tháng",
+          "origin": "detail:Fact_Purchase_Cost"
+        }
+      ]
+    },
+    {
+      "sequence": 33,
+      "business_name": "Fact_View_Stream_Distro",
+      "physical_name": "fact_view_stream_distro",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu doanh thu phát sinh từ video hoặc tài nguyên trên các nền tảng phân phối.",
+      "detail_sheet": "Fact_View_Stream_Distro",
+      "columns": [
+        {
+          "business_name": "ID",
+          "physical_name": "id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã bản ghi",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "Stream_Count",
+          "physical_name": "stream_count",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượt nghe",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "Recorded_Date",
+          "physical_name": "recorded_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày ghi nhận",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "Platform",
+          "physical_name": "platform",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Nền tảng",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "Artist",
+          "physical_name": "artist",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Nghệ sĩ",
+          "rule": "1:1",
+          "origin": "detail:Fact_View_Stream_Distro"
+        },
+        {
+          "business_name": "View_Count",
+          "physical_name": "view_count",
+          "pg_type": "numeric(20)",
+          "nullable": true,
+          "description": "Số lượt xem",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 34,
+      "business_name": "Fact_Revenue_Distro",
+      "physical_name": "fact_revenue_distro",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu doanh thu theo tháng của báo cáo Distro",
+      "detail_sheet": "Fact_Revenue_Distro",
+      "columns": [
+        {
+          "business_name": "ID",
+          "physical_name": "id",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã bản ghi",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "Revenue_Amount",
+          "physical_name": "revenue_amount",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Doanh thu",
+          "rule": "",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "Revenue_Month",
+          "physical_name": "revenue_month",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Tháng ghi nhận doanh thu",
+          "rule": "Tính tổng tất cả các ngày trong tháng",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "Platform",
+          "physical_name": "platform",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Nền tảng",
+          "rule": "",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "Artist",
+          "physical_name": "artist",
+          "pg_type": "varchar(255)",
+          "nullable": true,
+          "description": "Nghệ sĩ",
+          "rule": "",
+          "origin": "detail:Fact_Revenue_Distro"
+        },
+        {
+          "business_name": "exchange_rate",
+          "physical_name": "exchange_rate",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "Lấy exchange rate theo revenue_date",
+          "origin": "detail:Fact_Revenue_Distro"
+        }
+      ]
+    },
+    {
+      "sequence": 35,
+      "business_name": "Fact_Revenue_by_Resources",
+      "physical_name": "fact_revenue_by_resources",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Dữ liệu doanh thu theo ngày của từng đầu tài nguyên",
+      "detail_sheet": "Fact_Revenue_by_Resources ",
+      "columns": [
+        {
+          "business_name": "Revenue_ID",
+          "physical_name": "revenue_id",
+          "pg_type": "numeric(18,2)",
+          "nullable": false,
+          "description": "Mã doanh thu",
+          "rule": "Mã tự sinh",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        },
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã video",
+          "rule": "1:1",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        },
+        {
+          "business_name": "Resource_ID (DH_Stock_ID)",
+          "physical_name": "resource_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã tài nguyên",
+          "rule": "Chỉ lấy những mã TN thuộc mã biên tập của mã video trên\nMapping từ video_id của của bảng bridge_editing_vid sang bảng fact_editing để lấy mã biên tập (Và chỉ lấy 5 TN ở vị trí đầu nếu có số TN > 5)",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        },
+        {
+          "business_name": "Revenue_Amount",
+          "physical_name": "revenue_amount",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Doanh thu",
+          "rule": "Lấy doanh thu từ các mã video ở trên và map sang editing để lấy vị trí. Sau đó sẽ tính doanh thu từng TN theo vị trí theo phân bổ:\n- 5+ TN: 5-2-1-1-1 (tổng = 10)\n- 4 TN: 6-2-1-1 (tổng = 10)\n- 3 TN: 6-3-1 (tổng = 10)\n- 2 TN: 7-3 (tổng = 10)\n- 1 TN: 10 (tổng = 10)",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        },
+        {
+          "business_name": "Recorded_Date",
+          "physical_name": "recorded_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày ghi nhận",
+          "rule": "1:1",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        },
+        {
+          "business_name": "View",
+          "physical_name": "view",
+          "pg_type": "numeric",
+          "nullable": true,
+          "description": "View của từng TN",
+          "rule": "Lấy view từ các mã video ở trên và map sang editing để lấy vị trí. Sau đó sẽ tính doanh thu từng TN theo vị trí theo phân bổ:\n- 5+ TN: 5-2-1-1-1 (tổng = 10)\n- 4 TN: 6-2-1-1 (tổng = 10)\n- 3 TN: 6-3-1 (tổng = 10)\n- 2 TN: 7-3 (tổng = 10)\n- 1 TN: 10 (tổng = 10)",
+          "origin": "detail:Fact_Revenue_by_Resources "
+        }
+      ]
+    },
+    {
+      "sequence": 36,
+      "business_name": "Bridge_Editing_Vid",
+      "physical_name": "bridge_editing_vid",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Bảng cầu nối giữa biên tập và video",
+      "detail_sheet": "Bridge_BT_Vid",
+      "columns": [
+        {
+          "business_name": "Editing_Code",
+          "physical_name": "editing_code",
+          "pg_type": "varchar(50)",
+          "nullable": false,
+          "description": "Mã biên tập",
+          "rule": "Tách từ mô tả của video\nthe peace and tranquility, please Like, Share, and Subscribe for more relaxing music throughout the year.\\n© 2025 [4K Video Nature]. All rights reserved.\\n\\n<DHEDCB52EF252DCD486FA43997AA3BDD6E20> (Đây là mã biên tập)",
+          "origin": "detail:Bridge_BT_Vid"
+        },
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "varchar(50)",
+          "nullable": true,
+          "description": "Mã video",
+          "rule": "1:1",
+          "origin": "detail:Bridge_BT_Vid"
+        }
+      ]
+    },
+    {
+      "sequence": 37,
+      "business_name": "Fact_Purchase_Order_Detail",
+      "physical_name": "fact_purchase_order_detail",
+      "schema": "dw",
+      "table_type": "Fact",
+      "description": "Bảng dữ liệu ghi nhận về chi tiết trong từng đơn purchase order",
+      "detail_sheet": "Fact_PO_Detail",
+      "columns": [
+        {
+          "business_name": "PO_Detail_ID",
+          "physical_name": "po_detail_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã PO Detail",
+          "rule": "1:1",
+          "origin": "detail:Fact_PO_Detail"
+        },
+        {
+          "business_name": "PO_ID",
+          "physical_name": "po_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã PO",
+          "rule": "1:1 (Map sang id trong purchase_order)",
+          "origin": "detail:Fact_PO_Detail"
+        },
+        {
+          "business_name": "Qty_Order",
+          "physical_name": "qty_order",
+          "pg_type": "numeric(18,2)",
+          "nullable": true,
+          "description": "Số lượng Order",
+          "rule": "1:1",
+          "origin": "detail:Fact_PO_Detail"
+        },
+        {
+          "business_name": "Repository",
+          "physical_name": "repository",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Fact_PO_Detail"
+        },
+        {
+          "business_name": "Repository_ID",
+          "physical_name": "repository_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã kho",
+          "rule": "",
+          "origin": "Columns"
+        }
+      ]
+    },
+    {
+      "sequence": 38,
+      "business_name": "Dim_Project_Stock",
+      "physical_name": "dim_project_stock",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng dự án lưu trên Quản lý kênh",
+      "detail_sheet": "Dim_Project_Stock",
+      "columns": [
+        {
+          "business_name": "Project_ID",
+          "physical_name": "project_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã dự án được tổ chức trên Quản lý kênh",
+          "rule": "GUID - Primary key của dự án",
+          "origin": "detail:Dim_Project_Stock"
+        },
+        {
+          "business_name": "Project_Name",
+          "physical_name": "project_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên dự án được tổ chức trên Quản lý kênh",
+          "rule": "Tên dự án chính - Filter: ParentId IS NULL",
+          "origin": "detail:Dim_Project_Stock"
+        }
+      ]
+    },
+    {
+      "sequence": 39,
+      "business_name": "Dim_SubProject_Stock",
+      "physical_name": "dim_subproject_stock",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng dự án con lưu trên Quản lý kênh",
+      "detail_sheet": "Dim_SubProject_Stock",
+      "columns": [
+        {
+          "business_name": "Sub_Project_ID",
+          "physical_name": "sub_project_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã dự án con được tổ chức trên Quản lý kênh",
+          "rule": "GUID - Primary key của sub-project\nPhải có parentID",
+          "origin": "detail:Dim_SubProject_Stock"
+        },
+        {
+          "business_name": "Sub_Project_Name",
+          "physical_name": "sub_project_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên dự án con được tổ chức trên Quản lý kênh",
+          "rule": "Tên sub-project - Filter: ParentId IS NOT NULL (có parent = sub-project)",
+          "origin": "detail:Dim_SubProject_Stock"
+        }
+      ]
+    },
+    {
+      "sequence": 40,
+      "business_name": "Dim_Company_Stock",
+      "physical_name": "dim_company_stock",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng công ty lưu trên Quản lý kênh",
+      "detail_sheet": "Dim_Company_Stock",
+      "columns": [
+        {
+          "business_name": "Company_ID",
+          "physical_name": "company_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã công ty được tổ chức trên Quản lý kênh",
+          "rule": "Chỉ lấy những ID có \"DepartmentLevelId\" map sang bảng DepartmentLevel có name là 'Công ty'",
+          "origin": "detail:Dim_Company_Stock"
+        },
+        {
+          "business_name": "Company_Name",
+          "physical_name": "company_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên công ty được tổ chức trên Quản lý kênh",
+          "rule": "Lấy từ ID",
+          "origin": "detail:Dim_Company_Stock"
+        }
+      ]
+    },
+    {
+      "sequence": 41,
+      "business_name": "Dim_ISRC",
+      "physical_name": "dim_isrc",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng cầu lưu mã ISRC nối sang doanh thu theo các distro (Tránh null ở Dim_Stock)",
+      "detail_sheet": "Dim_ISRC",
+      "columns": [
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã DH Stock",
+          "rule": "Chỉ lấy những mã DH Stock có mã ISRC thuộc bảng facrt_revenue_distro",
+          "origin": "detail:Dim_ISRC"
+        },
+        {
+          "business_name": "ISRC",
+          "physical_name": "isrc",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã ISRC",
+          "rule": "Lấy distinct mã isrc của bảng facrt_revenue_distro",
+          "origin": "detail:Dim_ISRC"
+        }
+      ]
+    },
+    {
+      "sequence": 42,
+      "business_name": "Dim_A&R",
+      "physical_name": "dim_a_and_r",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng lưu các A&R phần sản xuất nhạc",
+      "detail_sheet": "Dim_A&R",
+      "columns": [
+        {
+          "business_name": "Mã A&R",
+          "physical_name": "ma_a_and_r",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã của A&R sản xuất nhạc",
+          "rule": "Integer - ID của nhân viên A&R (vì barcode = NULL, dùng id làm mã) \nChỉ ETL những id trùng với ar_id bên x_music_plan_detail",
+          "origin": "detail:Dim_A&R"
+        },
+        {
+          "business_name": "Tên A&R",
+          "physical_name": "ten_a_and_r",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên của A&R sản xuất nhạc",
+          "rule": "Lấy những name trùng với id đã lấy",
+          "origin": "detail:Dim_A&R"
+        }
+      ]
+    },
+    {
+      "sequence": 43,
+      "business_name": "Dim_Editing",
+      "physical_name": "dim_editing",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "bảng lưu trữ các mã biên tập",
+      "detail_sheet": "Dim_Editing",
+      "columns": [
+        {
+          "business_name": "Editing_Code",
+          "physical_name": "editing_code",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Mã biên tập",
+          "rule": "1:1 (Lấy distinct)",
+          "origin": "detail:Dim_Editing"
+        },
+        {
+          "business_name": "Ediiting_Name",
+          "physical_name": "ediiting_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Tên biên tập",
+          "rule": "1:1",
+          "origin": "detail:Dim_Editing"
+        },
+        {
+          "business_name": "Software",
+          "physical_name": "software",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Phần mềm biên tập",
+          "rule": "1:1",
+          "origin": "detail:Dim_Editing"
+        },
+        {
+          "business_name": "Date",
+          "physical_name": "date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "Ngày tạo",
+          "rule": "1:1",
+          "origin": "detail:Dim_Editing"
+        }
+      ]
+    },
+    {
+      "sequence": 44,
+      "business_name": "Dim_USD",
+      "physical_name": "dim_usd",
+      "schema": "dw",
+      "table_type": "Dimension",
+      "description": "Bảng lưu trữ giá trị USD theo ngày",
+      "detail_sheet": "Dim_USD",
+      "columns": [
+        {
+          "business_name": "record_date",
+          "physical_name": "record_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "",
+          "rule": "Lấy giá trị theo ngày từ tháng 6 năm 2025",
+          "origin": "detail:Dim_USD"
+        },
+        {
+          "business_name": "exchange_rate",
+          "physical_name": "exchange_rate",
+          "pg_type": "double precision",
+          "nullable": true,
+          "description": "",
+          "rule": "Lấy giá trị tỷ giá USD theo ngày từ tháng 6 năm 2025 đến nay và lấy tăng dần",
+          "origin": "detail:Dim_USD"
+        }
+      ]
+    },
+    {
+      "sequence": 45,
+      "business_name": "Mart_Team_Usage",
+      "physical_name": "mart_team_usage",
+      "schema": "mart",
+      "table_type": "Summary",
+      "description": "Bảng mart tổng hợp tài nguyên đã được phân phối và sử dụng theo team phân phối",
+      "detail_sheet": "Mart_Team_Usage",
+      "columns": [
+        {
+          "business_name": "Team_Usage",
+          "physical_name": "team_usage",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Lấy distinct",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Distributed_Resources",
+          "physical_name": "distributed_resources",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "Số TN được phân phối = COUNT(Fact_Distribution[DH_Stock_ID])\n\nGroupby theo team",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Usage_Resources",
+          "physical_name": "usage_resources",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "Số tài nguyên đã sử dụng = \nVAR PublishedVideoIds =\n    CALCULATETABLE (\n        VALUES ( dim_video[video_id] ),\n        KEEPFILTERS ( NOT ISBLANK ( dim_video[published_date] ) )\n    )\n\nVAR EditingCodesCoVideoPublished =\n    CALCULATETABLE (\n        VALUES ( Bridge_Editing_Vid[editing_code] ),\n        TREATAS ( PublishedVideoIds, Bridge_Editing_Vid[video_id])\n    )\n\nRETURN\n    CALCULATE (\n        DISTINCTCOUNT ( fact_editing[dh_stock_id] ),\n        TREATAS ( EditingCodesCoVideoPublished, fact_editing[editing_code] ),\n        NOT ISBLANK ( fact_editing[dh_stock_id] )\n    )\n\nGroupby theo team",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "View",
+          "physical_name": "view",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "Groupby theo team",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Revenue",
+          "physical_name": "revenue",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "Groupby theo team",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Growth_View",
+          "physical_name": "growth_view",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "Tính tổng view của (tháng sau - tháng trước) / tháng trước",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Growth_Revenue",
+          "physical_name": "growth_revenue",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "Tính tổng doah thu của (tháng sau - tháng trước) / tháng trước",
+          "origin": "detail:Mart_Team_Usage"
+        },
+        {
+          "business_name": "Metric_Month",
+          "physical_name": "metric_month",
+          "pg_type": "date",
+          "nullable": false,
+          "description": "Tháng chốt số liệu; cột kỹ thuật phục vụ phân tích theo thời gian.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        },
+        {
+          "business_name": "Department",
+          "physical_name": "department",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Phòng ban; cột kỹ thuật phục vụ drill-down.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        }
+      ]
+    },
+    {
+      "sequence": 46,
+      "business_name": "Mart_Resource_Channel",
+      "physical_name": "mart_resource_channel",
+      "schema": "mart",
+      "table_type": "Summary",
+      "description": "",
+      "detail_sheet": "Mart_Resource_Channel",
+      "columns": [
+        {
+          "business_name": "Resource_ID",
+          "physical_name": "resource_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Resource_Name",
+          "physical_name": "resource_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Project",
+          "physical_name": "project",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Sub_Project",
+          "physical_name": "sub_project",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Acceptance_Score",
+          "physical_name": "acceptance_score",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Resource_Type",
+          "physical_name": "resource_type",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Nếu mã dh_stock_id nằm trong bảng dim_purchase_resource thì sẽ để là 'Thu mua' còn lại là sản xuất",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "View",
+          "physical_name": "view",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Revenue",
+          "physical_name": "revenue",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Growth_View",
+          "physical_name": "growth_view",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "So với tháng trước và có công thức : T(háng này - tháng trước) / tháng trước",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Growth_Revenue",
+          "physical_name": "growth_revenue",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "So với tháng trước và có công thức : T(háng này - tháng trước) / tháng trước",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Channel_Use",
+          "physical_name": "channel_use",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "So Luong Kenh Su Dung = \nCALCULATE(\n    DISTINCTCOUNT(Dim_Channel[Channel_ID]),\n    USERELATIONSHIP(Dim_Video[Channel_ID], Dim_Channel[Channel_ID])\n)",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Video_Use",
+          "physical_name": "video_use",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "So Luong Video Su Dung = \nDISTINCTCOUNT(Dim_Video[Video_ID])",
+          "origin": "detail:Mart_Resource_Channel"
+        },
+        {
+          "business_name": "Metric_Month",
+          "physical_name": "metric_month",
+          "pg_type": "date",
+          "nullable": false,
+          "description": "Tháng chốt số liệu; cột kỹ thuật phục vụ tăng trưởng và dự báo.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        }
+      ]
+    },
+    {
+      "sequence": 47,
+      "business_name": "Dim_Resources",
+      "physical_name": "dim_resources",
+      "schema": "dw",
+      "table_type": "Dim",
+      "description": "Bảng tổng hợp tài nguyên bao gồm ERP, tài nguyên thu mua và tài nguyên trước ERP",
+      "detail_sheet": "Dim_Resources",
+      "columns": [
+        {
+          "business_name": "ERP_ID",
+          "physical_name": "erp_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Song_code",
+          "physical_name": "song_code",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Resource_name",
+          "physical_name": "resource_name",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Repository_ID",
+          "physical_name": "repository_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1 (Chỉ lấy những bài có active = true)",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Repository_type",
+          "physical_name": "repository_type",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Nếu nguồn từ excel thì sẽ lấy nguyên giá trị của trường \"Cách tính giá\"\nCòn lại sẽ là giá trị \"Kho sản xuất\"",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Acceptance_score",
+          "physical_name": "acceptance_score",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Acceptance_cost",
+          "physical_name": "acceptance_cost",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "acceptance_date",
+          "physical_name": "acceptance_date",
+          "pg_type": "date",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "Production_Plan_Detail_ID",
+          "physical_name": "production_plan_detail_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "FK → x_music_plan_detail (nullable – có thể bỏ qua KHSX)",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "status",
+          "physical_name": "status",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Chỉ tính riếng phần sản xuất của ERP\n- Nếu cột state trong bảng x_music_song có giá trị là 'approved' và cột produce_state = 6 thì status sẽ là 'Không nghiệm thu'\n- Nếu cột state trong bảng x_music_song có giá trị là 'approved' và cột produce_state != 6 thì status sẽ là 'Đã nghiệm thu'\n- Nếu cột state trong bảng x_music_song có giá trị là 'draft' thì status sẽ là 'Đang sản  xuất' \n=> Còn nếu được insert từ các nguồn khác thì trạng thái sẽ là \"Đã nghiệm thu\"",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "so_id",
+          "physical_name": "so_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "FK → sale_order",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "po_detail_id",
+          "physical_name": "po_detail_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "FK → purchase_order_line",
+          "origin": "detail:Dim_Resources"
+        },
+        {
+          "business_name": "DH_Stock_ID",
+          "physical_name": "dh_stock_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Chỉ lấy những bản ghi active = true",
+          "origin": "detail:Dim_Resources"
+        }
+      ]
+    },
+    {
+      "sequence": 48,
+      "business_name": "Mart_Avg_SLA_Ord_Disribution",
+      "physical_name": "mart_avg_sla_ord_disribution",
+      "schema": "mart",
+      "table_type": "Summary",
+      "description": "Bảng tổng hợp số lượng tài nguyên và SLA từ lúc phân phối tới lúc",
+      "detail_sheet": "Mart_Avg_SLA_Ord_Disribution",
+      "columns": [
+        {
+          "business_name": "repository",
+          "physical_name": "repository",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Avg_SLA_Ord_Disribution"
+        },
+        {
+          "business_name": "sub_project",
+          "physical_name": "sub_project",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Avg_SLA_Ord_Disribution"
+        },
+        {
+          "business_name": "project",
+          "physical_name": "project",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Avg_SLA_Ord_Disribution"
+        },
+        {
+          "business_name": "number_resources",
+          "physical_name": "number_resources",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "Đếm distinct các tài nguyên được sản xuất từ source ERP và before ERP",
+          "origin": "detail:Mart_Avg_SLA_Ord_Disribution"
+        },
+        {
+          "business_name": "sla_ord_distribution",
+          "physical_name": "sla_ord_distribution",
+          "pg_type": "numeric(20,4)",
+          "nullable": true,
+          "description": "",
+          "rule": "Tính theo công thức: SLA_avg_ord_phân_phối = \nAVERAGEX(\n    Fact_Distribution,\n    VAR CurrentStockId = Fact_Distribution[dh_stock_id]\n    VAR DistributionDate = Fact_Distribution[distribution_date]\n\n    VAR PoIds =\n        CALCULATETABLE(\n            VALUES('silver dim_resources'[po_detail_id]),\n            FILTER(\n                ALL('silver dim_resources'),\n                'silver dim_resources'[dh_stock_id] = CurrentStockId\n            )\n        )\n\n    VAR PoConfirmedDate =\n        CALCULATE(\n            MIN(Dim_Purchase_Order[po_confirmed_date]),\n            TREATAS(\n                PoIds,\n                Dim_Purchase_Order[po_id]\n            )\n        )\n\n    RETURN\n        IF(\n            NOT ISBLANK(PoConfirmedDate)\n                && NOT ISBLANK(DistributionDate),\n            DATEDIFF(\n                PoConfirmedDate,\n                DistributionDate,\n                DAY\n            )\n        )\n)",
+          "origin": "detail:Mart_Avg_SLA_Ord_Disribution"
+        },
+        {
+          "business_name": "Snapshot_Date",
+          "physical_name": "snapshot_date",
+          "pg_type": "date",
+          "nullable": false,
+          "description": "Ngày chốt snapshot; cột kỹ thuật phục vụ freshness.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        }
+      ]
+    },
+    {
+      "sequence": 49,
+      "business_name": "Mart_Resources_Video_Channel",
+      "physical_name": "mart_resources_video_channel",
+      "schema": "mart",
+      "table_type": "Summary",
+      "description": "Bảng tổng hợp các tài nguyên thuộc từng video, kênh, phòng ban, nhân sự cầm kênh tương ứng",
+      "detail_sheet": "Mart_Resources_Video_Channel",
+      "columns": [
+        {
+          "business_name": "Link_video",
+          "physical_name": "link_video",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "Link_Channel",
+          "physical_name": "link_channel",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "resource_id",
+          "physical_name": "resource_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "Join với video_id để lấy editing_code từ đó lấy ra các mã dh_stock_id cảu từng biên tập ứng với từng video",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "position",
+          "physical_name": "position",
+          "pg_type": "bigint",
+          "nullable": true,
+          "description": "",
+          "rule": "Từ editing_code và dh_stock_id lấy ra vị trí của từng dh_stock_id",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "Network",
+          "physical_name": "network",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "join với dim_net từ dim_channel để lấy ra net thuộc kênh",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "company",
+          "physical_name": "company",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "join với dim_company_stock để lấy ra tên từ mã của bảng dim_channel",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "department",
+          "physical_name": "department",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "employee",
+          "physical_name": "employee",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "",
+          "rule": "1:1",
+          "origin": "detail:Mart_Resources_Video_Channel"
+        },
+        {
+          "business_name": "Video_ID",
+          "physical_name": "video_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Business key video; cột kỹ thuật phục vụ join có kiểm soát.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        },
+        {
+          "business_name": "Channel_ID",
+          "physical_name": "channel_id",
+          "pg_type": "text",
+          "nullable": true,
+          "description": "Business key channel; cột kỹ thuật phục vụ join có kiểm soát.",
+          "rule": "Technical field for AI analytics; not present in the original detail sheet.",
+          "origin": "technical_extension"
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "severity": "resolved",
+      "table": "Fact_Artist_Assignment",
+      "issue": "Có detail sheet và Columns nhưng thiếu dòng trong Tables",
+      "decision": "Business xác nhận thuộc scope; tạo tại dw.fact_artist_assignment với sequence 23."
+    },
+    {
+      "severity": "resolved",
+      "table": "Dim_Order_Employee",
+      "issue": "Columns dùng Dim_Emp_Order",
+      "decision": "Canonical Tables + detail sheet; Columns chỉ bổ sung Team."
+    },
+    {
+      "severity": "resolved",
+      "table": "Dim_Sale_Order",
+      "issue": "Columns dùng Dim_Sale_Oder",
+      "decision": "Canonical Tables: Dim_Sale_Order."
+    },
+    {
+      "severity": "resolved",
+      "table": "Fact_Sale_Order_Detail",
+      "issue": "Columns dùng Fact_Sale_Oder_Detail",
+      "decision": "Canonical Tables: Fact_Sale_Order_Detail."
+    },
+    {
+      "severity": "resolved",
+      "table": "Bridge_Editing_Vid",
+      "issue": "Detail sheet dùng Bridge_BT_Vid",
+      "decision": "Canonical Tables: Bridge_Editing_Vid."
+    },
+    {
+      "severity": "resolved",
+      "table": "Fact_Revenue_YT",
+      "issue": "Tables link trỏ sai sheet",
+      "decision": "Dùng detail sheet Fact_Revenue_YT."
+    }
+  ]
+}

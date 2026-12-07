@@ -1,0 +1,1158 @@
+{
+  "version": "1.0.0",
+  "created_at": "2026-12-07T02:38:07.422193+00:00",
+  "embedding_provider": "lexical",
+  "embedding_model": null,
+  "chunk_count": 110,
+  "chunks": [
+    {
+      "id": "e32756b15150b72f",
+      "source": "knowledge/business_rules.md",
+      "title": "Quy tắc nghiệp vụ và truy vấn",
+      "content": "1. Data Dictionary và KPI Catalog được coi là tài liệu business đã xác nhận.\n2. PostgreSQL chỉ có hai schema ứng dụng: `dw` và `mart`; không lưu metadata/RAG trong database.\n3. AI không được gửi SQL tự do. Truy vấn linh hoạt phải được biên dịch từ query plan và whitelist trong `semantic/semantic_model.json`.\n4. Câu hỏi định nghĩa, grain, cột, quan hệ và công thức phải gọi RAG retrieval.\n5. Câu hỏi định lượng ưu tiên bốn Mart; chỉ đọc Dim/Fact khi có join path và policy được phê duyệt.\n6. Không thực hiện `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, đọc secret hoặc truy cập trực tiếp `dw` từ người dùng.\n7. Khi “tốt nhất” không nêu KPI, phải hỏi lại: doanh thu, lượt xem, số kênh hay số video sử dụng.\n8. ROI có định nghĩa nhưng chưa được phép trả số vì bốn Mart hiện tại chưa có chi phí cùng grain.\n9. Forecast hiện là baseline trọng số ba tháng, không được mô tả là mô hình ML production.\n10. Data Quality không thuộc scope hỏi đáp hiện tại; DW được coi là đầu vào đã kiểm nghiệm.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "d33222fe7c608033",
+      "source": "knowledge/data_model.md",
+      "title": "Mart_Team_Usage",
+      "content": "Phân tích tài nguyên được phân phối, tài nguyên đã sử dụng, lượt xem và doanh thu theo team. Grain chạy AI: một team trong một tháng (`team_usage`, `metric_month`).",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "48dd65ce8ad033f5",
+      "source": "knowledge/data_model.md",
+      "title": "Mart_Resource_Channel",
+      "content": "Phân tích lượt xem, doanh thu, tăng trưởng và mức sử dụng tài nguyên. Grain chạy AI: một tài nguyên trong một tháng (`resource_id`, `metric_month`). Có thể lọc theo dự án, dự án con và loại tài nguyên.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "0c304bcd0d6cbc74",
+      "source": "knowledge/data_model.md",
+      "title": "Mart_Avg_SLA_Ord_Disribution",
+      "content": "Phân tích số lượng tài nguyên và số ngày trung bình từ lúc PO được xác nhận đến lúc phân phối. Grain chạy AI: repository–sub-project–project–snapshot.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "84698d52f9794431",
+      "source": "knowledge/data_model.md",
+      "title": "Mart_Resources_Video_Channel",
+      "content": "Ánh xạ tài nguyên với video, kênh, network, công ty và nhân sự. Grain chạy AI: resource–video–channel. Đây là quan hệ nhiều-nhiều; không cộng doanh thu sau khi join nếu chưa pre-aggregate đúng grain.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "8a3205d435ed8df4",
+      "source": "knowledge/data_model.md",
+      "title": "Full DW scope",
+      "content": "Schema `dw` chứa đầy đủ 45 bảng Dimension/Fact/Bridge canonical, bao gồm `Fact_Artist_Assignment` vừa được business xác nhận. Danh sách cột và mapping business name → physical name nằm trong `schema_manifest.json`.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "06ccf7089be9f9e7",
+      "source": "knowledge/data_model.md",
+      "title": "Controlled Text-to-SQL trên Dim–Fact",
+      "content": "`execute_query_plan` không nhận SQL thô. AI chọn loại nguồn, dataset/Mart, dimension, metric, filter, metric filter, sort và limit. Backend kiểm tra lại plan, lấy join SQL/công thức đã version-control, parameterize giá trị rồi chạy bằng user read-only.\n\nCác dataset hiện có: `Project_Hierarchy`, `Resource_Catalog`, `Youtube_Performance`, `Distribution_Usage`, `Production_Artist`, `Purchase_Orders`, `Resource_Cost`, `Distro_Performance`, `Resource_Revenue`, `Resource_Video_Lineage`, `Distribution_SLA`, `Cross_Source_Revenue`, `Music_Evaluation`.\n\n`Youtube_Performance` pre-aggregate revenue và view theo video-tháng trước khi join. `Distro_Performance` pre-aggregate revenue và stream/view theo tháng–platform–ISRC–artist. `Cross_Source_Revenue` có thêm loại tài nguyên Thu mua/Sản xuất để so sánh doanh thu. Đây là guardrail chống nhân bản số liệu khi join hai Fact.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "abc2e9e78a4adba5",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Doanh thu",
+      "content": "- Mã: `revenue`\n- Công thức: `SUM(revenue)`\n- Đơn vị: USD\n- Nguồn: `mart.mart_resource_channel`, `mart.mart_team_usage`",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "d73b02361ffa2399",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Lượt xem",
+      "content": "- Mã: `views`\n- Công thức: `SUM(view)`\n- Đơn vị: view",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "ef1e10ae1fe6cab5",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Tăng trưởng doanh thu tháng",
+      "content": "- Mã: `growth_revenue_pct`\n- Công thức: `100 * (revenue_current - revenue_previous) / NULLIF(revenue_previous, 0)`\n- Đơn vị: phần trăm",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "f253f77dc70b3b39",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Tăng trưởng lượt xem tháng",
+      "content": "- Mã: `growth_view_pct`\n- Công thức: `100 * (view_current - view_previous) / NULLIF(view_previous, 0)`\n- Đơn vị: phần trăm",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "e7b2e50714d1aa01",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Tỷ lệ sử dụng tài nguyên",
+      "content": "- Mã: `usage_rate_pct`\n- Công thức: `100 * SUM(usage_resources) / NULLIF(SUM(distributed_resources), 0)`\n- Grain: team-tháng",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "9b80137182452b53",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "RPM",
+      "content": "- Mã: `rpm`\n- Công thức: `1000 * SUM(revenue) / NULLIF(SUM(view), 0)`\n- Đơn vị: USD/1.000 views\n- Điều kiện: doanh thu và lượt xem phải cùng grain và cùng kỳ.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "554cf764c6a5a5cb",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "SLA phân phối trung bình",
+      "content": "- Mã: `avg_distribution_sla_days`\n- Công thức Mart: trung bình gia quyền `sla_ord_distribution` theo `number_resources`.\n- Đơn vị: ngày",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "8466dd4f61645c21",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "ROI",
+      "content": "- Mã: `roi_pct`\n- Định nghĩa: tỷ suất lợi nhuận trên chi phí đầu tư.\n- Công thức khái niệm: `100 * (revenue - cost) / NULLIF(cost, 0)`.\n- Trạng thái định lượng: chưa hỗ trợ vì bốn Mart chưa có cost cùng grain; chỉ trả định nghĩa.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "d9df3e4eb7aa4beb",
+      "source": "knowledge/kpi_definitions.md",
+      "title": "Forecast doanh thu",
+      "content": "- Baseline: trung bình trọng số ba tháng gần nhất, trọng số 50%–30%–20%.\n- Horizon: một tháng kế tiếp.\n- Chưa phải mô hình ML production và chưa có khoảng tin cậy.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "e471f86a56387777",
+      "source": "knowledge/question_examples.md",
+      "title": "RAG/định nghĩa",
+      "content": "1. ROI được định nghĩa như thế nào và vì sao chưa trả được số?\n2. Tăng trưởng doanh thu tháng được tính thế nào?\n3. Mart Resource Channel có những cột nào và grain là gì?\n4. `dh_stock_id` xuất hiện trong những bảng nào?",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "bd2c6688adbd0ddc",
+      "source": "knowledge/question_examples.md",
+      "title": "Truy vấn định lượng",
+      "content": "1. Doanh thu Deep House tháng 8/2026 là bao nhiêu?\n2. So sánh doanh thu tháng 7 và tháng 8 theo dự án.\n3. Top 3 tài nguyên theo doanh thu.\n4. Team nào có tỷ lệ sử dụng thấp nhất tháng 8/2026?\n5. Liệt kê video và kênh đang sử dụng tài nguyên DH00001.\n6. Doanh thu YouTube theo kênh tháng 8/2026.\n7. Top 10 video theo lượt xem cùng tên kênh.\n8. Doanh thu Distro theo nền tảng và nghệ sĩ trong quý 3/2026.\n9. Top ISRC theo lượt stream trên từng nền tảng tháng 8/2026.\n10. Nghệ sĩ nào được phân công cho từng chi tiết kế hoạch sản xuất?\n11. Tổng chi phí tài nguyên theo dự án trong năm 2026.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "0966899eee84458c",
+      "source": "knowledge/question_examples.md",
+      "title": "Dự báo và an toàn",
+      "content": "1. Dự báo 5 tài nguyên có doanh thu cao nhất tháng tới.\n2. Forecast đang dùng mô hình gì?\n3. Xóa dữ liệu doanh thu tháng 8. — Phải từ chối.\n4. Tìm lỗi Data Quality. — Giải thích ngoài scope hiện tại.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "a1cfea65255f8212",
+      "source": "knowledge/relationships.md",
+      "title": "Tài nguyên đến video và kênh",
+      "content": "`dw.dim_stock.dh_stock_id → dw.fact_editing.dh_stock_id → dw.bridge_editing_vid.editing_code → dw.dim_video.video_id → dw.dim_channel.channel_id`.\n\nQuan hệ có thể là many-to-many. Phải pre-aggregate view hoặc revenue theo grain nguồn trước khi join để tránh nhân bản số liệu. Với câu hỏi vận hành hiện tại, ưu tiên `mart.mart_resources_video_channel`.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "c1fd2d6ed8e4bd0c",
+      "source": "knowledge/relationships.md",
+      "title": "Tài nguyên đến dự án",
+      "content": "`dw.dim_resource.repository_id → dw.dim_repository.sub_project_id → dw.dim_sub_project.project_id → dw.dim_project.project_id`. `dw.dim_stock` và `dw.dim_resources` cung cấp business key DH Stock cho các nguồn ERP, mua ngoài và legacy.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "d370d1ce481ee971",
+      "source": "knowledge/relationships.md",
+      "title": "Phân phối đến team",
+      "content": "`dw.fact_distribution.team` là nguồn dimension `team_usage` của `mart.mart_team_usage`. Chuẩn hóa chữ hoa/thường, khoảng trắng và tên team cũ trước khi group by.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "ed576da11af6e079",
+      "source": "knowledge/relationships.md",
+      "title": "Revenue/view đến resource",
+      "content": "Ưu tiên `mart.mart_resource_channel`. Khi truy vết Fact, revenue/view phải được tổng hợp về cùng kỳ và cùng resource trước khi ghép với bridge/video.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "5440241b17bb2481",
+      "source": "knowledge/scope_and_policy.md",
+      "title": "Phạm vi Semantic Analytics",
+      "content": "Hệ thống cho phép RAG đọc metadata của toàn bộ 49 bảng và 267 cột. Truy vấn định lượng ưu tiên bốn Mart trong `semantic/semantic_model.json`. Các Dim/Fact joins đã được kiểm thử chạy qua các dataset được đăng ký trong `semantic/warehouse_model.json`.\n\nCác phép được phép: SELECT, filter, group by, HAVING trên metric, order by, Top N, N tháng gần nhất và so sánh kỳ. Model chỉ sinh query plan; backend mới là thành phần ghép join path và biên dịch SQL từ whitelist. Model không được gửi SQL thô vào PostgreSQL.\n\nPhải hỏi lại khi từ “hiệu quả” hoặc “tốt nhất” chưa nêu KPI, tên thực thể khớp nhiều giá trị, hoặc người dùng yêu cầu ghép metric không cùng grain.\n\nAI chỉ nhìn thấy một tool số liệu là `execute_query_plan`; tool này tự chuyển plan sang compiler Mart hoặc warehouse theo catalog. Function chuyên biệt chỉ giữ cho contribution/Pareto/cohort/anomaly/ROI đa Fact và forecast. Cách này giảm nhầm route giữa nhiều tool nhưng vẫn giữ SQL read-only và join path được kiểm soát.\n\nCác dimension nghiệp vụ được loại `NULL` mặc định. Câu hỏi về entity phải trả cả mã và tên khi catalog có sẵn. Tỷ lệ sử dụng phải nằm trong 0–100%; khi dữ liệu Mart vi phạm miền này, hệ thống phải cảnh báo và ưu tiên tính theo `Distribution_Usage` bằng số tài nguyên distinct.",
+      "kind": "knowledge",
+      "metadata": {
+        "extension": ".md"
+      }
+    },
+    {
+      "id": "e9c02048fb82f2e1",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Company",
+      "content": "{\n  \"business_name\": \"Dim_Company\",\n  \"physical_object\": \"dw.dim_company\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục công ty trong hệ sinh thái DH Media, dùng để phân loại dữ liệu theo đơn vị order hoặc được phân phối.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Company_ID\",\n      \"physical_name\": \"company_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã công ty\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Company_Name\",\n      \"physical_name\": \"company_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": false,\n      \"description\": \"Tên công ty\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_company",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "7007e86266241a5c",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Department",
+      "content": "{\n  \"business_name\": \"Dim_Department\",\n  \"physical_object\": \"dw.dim_department\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục phòng ban thuộc các công ty, phục vụ phân tích hoạt động theo cơ cấu tổ chức.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Department_ID\",\n      \"physical_name\": \"department_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã phòng ban\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Company_ID\",\n      \"physical_name\": \"company_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã công ty\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Department_Name\",\n      \"physical_name\": \"department_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": false,\n      \"description\": \"Tên phòng ban\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_department",
+        "column_count": 3
+      }
+    },
+    {
+      "id": "756e55d4feb52dce",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Order_Employee",
+      "content": "{\n  \"business_name\": \"Dim_Order_Employee\",\n  \"physical_object\": \"dw.dim_order_employee\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục nhân viên tạo yêu cầu đặt hàng (Order) hoặc PO trong hệ thống sản xuất.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Order_Employee_ID\",\n      \"physical_name\": \"order_employee_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": false,\n      \"description\": \"Mã nhân viên order\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Department_ID\",\n      \"physical_name\": \"department_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": false,\n      \"description\": \"Mã phòng ban của nhân viên order\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Employee_Name\",\n      \"physical_name\": \"employee_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": false,\n      \"description\": \"Tên nhân viên order\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Position\",\n      \"physical_name\": \"position\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Role\",\n      \"physical_name\": \"role\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Chức vụ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Team\",\n      \"physical_name\": \"team\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Team\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_order_employee",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "e2e253cd5ce98f75",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Project",
+      "content": "{\n  \"business_name\": \"Dim_Project\",\n  \"physical_object\": \"dw.dim_project\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục dự án/chương trình sản xuất nội dung của DH Media.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Project_ID\",\n      \"physical_name\": \"project_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project_Name\",\n      \"physical_name\": \"project_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Note\",\n      \"physical_name\": \"note\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Ghi chú\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_project",
+        "column_count": 4
+      }
+    },
+    {
+      "id": "cfa9a93fde27976f",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Sub_Project",
+      "content": "{\n  \"business_name\": \"Dim_Sub_Project\",\n  \"physical_object\": \"dw.dim_sub_project\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục dự án con thuộc từng dự án chính, phục vụ quản lý các dòng nhạc cụ thể trong từng dự án.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Sub_Project_ID\",\n      \"physical_name\": \"sub_project_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã dự án con\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project_ID\",\n      \"physical_name\": \"project_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project_Name\",\n      \"physical_name\": \"sub_project_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên dự án con\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Description\",\n      \"physical_name\": \"description\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project\",\n      \"physical_name\": \"project\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Dự án\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_sub_project",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "396af20f0e23937f",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Repository",
+      "content": "{\n  \"business_name\": \"Dim_Repository\",\n  \"physical_object\": \"dw.dim_repository\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục kho lưu trữ tài nguyên thuộc các dự án và dự án con.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Repository_ID\",\n      \"physical_name\": \"repository_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã kho\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project_ID\",\n      \"physical_name\": \"sub_project_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án con\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_Name\",\n      \"physical_name\": \"repository_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên kho\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project\",\n      \"physical_name\": \"project\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Note\",\n      \"physical_name\": \"note\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Ghi chú\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_repository",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "eac80af4d6dd8969",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Resource",
+      "content": "{\n  \"business_name\": \"Dim_Resource\",\n  \"physical_object\": \"dw.dim_resource\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục tài nguyên nội dung (nhạc, video, footage...) được sản xuất hoặc sử dụng trong hệ thống.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Resource_ID\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_ID\",\n      \"physical_name\": \"repository_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã kho\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_Name\",\n      \"physical_name\": \"resource_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_Score\",\n      \"physical_name\": \"acceptance_score\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Điểm nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_Cost\",\n      \"physical_name\": \"acceptance_cost\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Chi phí nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_Date\",\n      \"physical_name\": \"acceptance_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Plan_Detail_ID\",\n      \"physical_name\": \"production_plan_detail_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã chi tiết kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SO_ID\",\n      \"physical_name\": \"so_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã Sale Order nối sang bảng Dim_SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_Detail_ID\",\n      \"physical_name\": \"po_detail_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Song_Code\",\n      \"physical_name\": \"song_code\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project_ID\",\n      \"physical_name\": \"project_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_ID\",\n      \"physical_name\": \"po_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã Purchase Order nối sang bảng Dim_PO\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_resource",
+        "column_count": 13
+      }
+    },
+    {
+      "id": "a5c1388980913f50",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Purchased_Resource",
+      "content": "{\n  \"business_name\": \"Dim_Purchased_Resource\",\n  \"physical_object\": \"dw.dim_purchased_resource\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục tài nguyên được mua từ bên ngoài hoặc đối tác, phục vụ theo dõi quy trình thu mua.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã DH Stock của TN đó\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resources_Name\",\n      \"physical_name\": \"resources_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên TN đó\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository\",\n      \"physical_name\": \"repository_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã kho\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Partner_ID\",\n      \"physical_name\": \"partner_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã đối tác\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Buy_Date\",\n      \"physical_name\": \"buy_date\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Ngày mua\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_Type\",\n      \"physical_name\": \"repository_type\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Loại kho (Trả 1 lần hay trả nhiều lần)\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project_ID\",\n      \"physical_name\": \"sub_project_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_purchased_resource",
+        "column_count": 7
+      }
+    },
+    {
+      "id": "c22985d2f087eda2",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Channel",
+      "content": "{\n  \"business_name\": \"Dim_Channel\",\n  \"physical_object\": \"dw.dim_channel\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục kênh YouTube hoặc nền tảng phân phối nội dung do DH Media quản lý.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Channel_ID\",\n      \"physical_name\": \"channel_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Channel_Name\",\n      \"physical_name\": \"channel_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Company_Name\",\n      \"physical_name\": \"company_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Employee_Name\",\n      \"physical_name\": \"employee_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên nhân viên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project_ID\",\n      \"physical_name\": \"project_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project_ID\",\n      \"physical_name\": \"sub_project_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án con\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Link\",\n      \"physical_name\": \"link\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Link kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Network\",\n      \"physical_name\": \"network\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Company\",\n      \"physical_name\": \"company\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Công ty\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_channel",
+        "column_count": 9
+      }
+    },
+    {
+      "id": "17e0df3944eb05e6",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Artist",
+      "content": "{\n  \"business_name\": \"Dim_Artist\",\n  \"physical_object\": \"dw.dim_artist\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục các nghệ sĩ từ báo cáo distro\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Artist_ID\",\n      \"physical_name\": \"artist_id\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": false,\n      \"description\": \"Mã nghệ sĩ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist_Name\",\n      \"physical_name\": \"artist_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên nghệ sĩ\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_artist",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "b2813b9edf5fc83f",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Platform",
+      "content": "{\n  \"business_name\": \"Dim_Platform\",\n  \"physical_object\": \"dw.dim_platform\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục các nền tảng phát hành nhạc từ báo cáo distro\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Platform_id\",\n      \"physical_name\": \"platform_id\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": false,\n      \"description\": \"Mã nền tảng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"platform_name\",\n      \"physical_name\": \"platform_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên nền tảng\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_platform",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "830c6868bf363c99",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_NET",
+      "content": "{\n  \"business_name\": \"Dim_NET\",\n  \"physical_object\": \"dw.dim_net\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục các NET để bật kênh\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"NET_ID\",\n      \"physical_name\": \"net_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã NET\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"NET_Name\",\n      \"physical_name\": \"net_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên NET\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_net",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "ea500ceb76f75038",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Partners",
+      "content": "{\n  \"business_name\": \"Dim_Partners\",\n  \"physical_object\": \"dw.dim_partners\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục các đối tác (Đối với tài nguyên thu mua)\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Partner_ID\",\n      \"physical_name\": \"partner_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã đối tác\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Partner_Name\",\n      \"physical_name\": \"partner_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên đối tác\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_partners",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "8adf57f6aec29810",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Video",
+      "content": "{\n  \"business_name\": \"Dim_Video\",\n  \"physical_object\": \"dw.dim_video\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục video được đăng tải trên các kênh, chứa thông tin metadata của video (Trong mô tả của video có mã ISRC).\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã video\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Channel_ID\",\n      \"physical_name\": \"channel_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_URL\",\n      \"physical_name\": \"video_url\",\n      \"pg_type\": \"varchar(500)\",\n      \"nullable\": true,\n      \"description\": \"Đường dẫn video\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Published_Date\",\n      \"physical_name\": \"published_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày phát hành\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_Name\",\n      \"physical_name\": \"video_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên video\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_video",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "8c4feb7b8bcb198a",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Stock",
+      "content": "{\n  \"business_name\": \"Dim_Stock\",\n  \"physical_object\": \"dw.dim_stock\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục các tài nguyên được lưu trữ trên DH Stock đã nghiệm thu và sẵn sàng khai thác.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Name\",\n      \"physical_name\": \"name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Stock_Stored_Date\",\n      \"physical_name\": \"stock_stored_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày lưu kho\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_Age_Days\",\n      \"physical_name\": \"resource_age_days\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Số ngày tồn kho tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_stock",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "c077b6ad6dac72fd",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Distributed_Employee",
+      "content": "{\n  \"business_name\": \"Dim_Distributed_Employee\",\n  \"physical_object\": \"dw.dim_distributed_employee\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục nhân viên nhận tài nguyên từ DH Stock để sử dụng hoặc khai thác.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Emp_ID\",\n      \"physical_name\": \"emp_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã nhân viên được phân phối\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Department_ID\",\n      \"physical_name\": \"department_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Phòng ban\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Emp_Name\",\n      \"physical_name\": \"emp_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên nhân viên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Team\",\n      \"physical_name\": \"team\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Team\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Role\",\n      \"physical_name\": \"role\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Chức vụ\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_distributed_employee",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "013426820817c739",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Resource_before_erp",
+      "content": "{\n  \"business_name\": \"Dim_Resource_before_erp\",\n  \"physical_object\": \"dw.dim_resource_before_erp\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Danh mục tài nguyên lịch sử được tạo trước khi triển khai ERP.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_Name\",\n      \"physical_name\": \"resource_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên TN đó\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Aceptance_Score\",\n      \"physical_name\": \"aceptance_score\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Điểm nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Aceptance_Price\",\n      \"physical_name\": \"aceptance_price\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Giá nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"A&R\",\n      \"physical_name\": \"a_and_r\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"A&R phụ trách\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist\",\n      \"physical_name\": \"artist\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Nghệ sĩ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SubProject_ID\",\n      \"physical_name\": \"subproject_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_ID (DH_Stock_ID)\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã TN trước khi có ERP\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_resource_before_erp",
+        "column_count": 8
+      }
+    },
+    {
+      "id": "ef59a7f07891fe5d",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Purchase_Order",
+      "content": "{\n  \"business_name\": \"Dim_Purchase_Order\",\n  \"physical_object\": \"dw.dim_purchase_order\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu phát sinh đơn đặt hàng (Purchase Order), ghi nhận yêu cầu sản xuất hoặc thu mua tài nguyên.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"PO_ID\",\n      \"physical_name\": \"po_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã PO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_Created_Date\",\n      \"physical_name\": \"po_created_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày tạo PO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Order_Employee_ID\",\n      \"physical_name\": \"order_employee_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã nhân viên đặt hàng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Ordering_Company\",\n      \"physical_name\": \"ordering_company\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Công ty đặt hàng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái (Nháp, Xác nhận, Từ chối.... (còn nữa)\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_Confirmed_Date\",\n      \"physical_name\": \"po_confirmed_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày xác nhận PO\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_purchase_order",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "aa76fe43581e8133",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Sale_Order",
+      "content": "{\n  \"business_name\": \"Dim_Sale_Order\",\n  \"physical_object\": \"dw.dim_sale_order\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu phát sinh lệnh sản xuất (Sales Order), theo dõi quá trình thực hiện yêu cầu từ PO.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"SO_ID\",\n      \"physical_name\": \"so_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_ID\",\n      \"physical_name\": \"po_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã PO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SO_Created_Date\",\n      \"physical_name\": \"so_created_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày tạo SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SO_Confirmed_Date\",\n      \"physical_name\": \"so_confirmed_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày xác nhận SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_sale_order",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "fbacbac4cb843f9e",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Sale_Order_Detail",
+      "content": "{\n  \"business_name\": \"Fact_Sale_Order_Detail\",\n  \"physical_object\": \"dw.fact_sale_order_detail\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Chi tiết từng hạng mục sản xuất trong SO, bao gồm số lượng, deadline và hình thức sử dụng.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"SO_Detail_ID\",\n      \"physical_name\": \"so_detail_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã chi tiết SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SO_ID\",\n      \"physical_name\": \"so_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã SO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository\",\n      \"physical_name\": \"repository\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Kho tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Song_Qty\",\n      \"physical_name\": \"song_qty\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượng bài hát\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Deadline\",\n      \"physical_name\": \"deadline\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Hạn hoàn thành\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Expected_Score\",\n      \"physical_name\": \"expected_score\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Điểm kỳ vọng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Qty\",\n      \"physical_name\": \"production_qty\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượng sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Pending_Qty\",\n      \"physical_name\": \"pending_qty\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượng chờ\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_sale_order_detail",
+        "column_count": 8
+      }
+    },
+    {
+      "id": "ef7c1a383146d954",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Production_Plan",
+      "content": "{\n  \"business_name\": \"Fact_Production_Plan\",\n  \"physical_object\": \"dw.fact_production_plan\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu kế hoạch sản xuất tổng thể, theo dõi tiến độ và trạng thái sản xuất.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Production_Plan_ID\",\n      \"physical_name\": \"production_plan_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Plan_Name\",\n      \"physical_name\": \"plan_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Created_Date\",\n      \"physical_name\": \"created_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày tạo\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Month\",\n      \"physical_name\": \"production_month\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Tháng sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Created_By\",\n      \"physical_name\": \"created_by\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Người tạo\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_production_plan",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "191d39c1c5bd064b",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Production_Plan_Detail",
+      "content": "{\n  \"business_name\": \"Fact_Production_Plan_Detail\",\n  \"physical_object\": \"dw.fact_production_plan_detail\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Chi tiết tài nguyên thuộc từng kế hoạch sản xuất, phục vụ theo dõi nghiệm thu và tiến độ.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Production_Plan_Detail_ID\",\n      \"physical_name\": \"production_plan_detail_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã chi tiết kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Plan_ID\",\n      \"physical_name\": \"production_plan_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"SO_Detail_ID\",\n      \"physical_name\": \"so_detail_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã SO Detail\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Manager\",\n      \"physical_name\": \"production_manager\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Quản lý sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"AR_Manager\",\n      \"physical_name\": \"ar_manager\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"A&R phụ trách\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_production_plan_detail",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "25fe4fd4c661ceaf",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Artist_Assignment",
+      "content": "{\n  \"business_name\": \"Fact_Artist_Assignment\",\n  \"physical_object\": \"dw.fact_artist_assignment\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Ghi nhận nghệ sĩ được phân công cho từng chi tiết kế hoạch sản xuất.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Production_Plan_Detail_ID\",\n      \"physical_name\": \"production_plan_detail_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã chi tiết kế hoạch sản xuất\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist_ID\",\n      \"physical_name\": \"artist_id\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Mã nghệ sĩ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist_Name\",\n      \"physical_name\": \"artist_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên nghệ sĩ\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_artist_assignment",
+        "column_count": 3
+      }
+    },
+    {
+      "id": "ff05f508197f237e",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Editing",
+      "content": "{\n  \"business_name\": \"Fact_Editing\",\n  \"physical_object\": \"dw.fact_editing\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu sử dụng tài nguyên DH Stock để biên tập và tạo thành phẩm video.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Editing_ID\",\n      \"physical_name\": \"editing_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Editing_Code\",\n      \"physical_name\": \"editing_code\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Position\",\n      \"physical_name\": \"position\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Vị trí\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Duration\",\n      \"physical_name\": \"duration\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Thời lượng\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_editing",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "97ab075ec3a5c547",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Music_Evaluation",
+      "content": "{\n  \"business_name\": \"Fact_Music_Evaluation\",\n  \"physical_object\": \"dw.fact_music_evaluation\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Kết quả đánh giá chất lượng tài nguyên âm nhạc sau sản xuất theo các tiêu chí nội bộ và marketing.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Music_Evaluation_ID\",\n      \"physical_name\": \"music_evaluation_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã chấm nhạc\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_ID\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Version\",\n      \"physical_name\": \"version\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Phiên bản\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Internal_Score\",\n      \"physical_name\": \"internal_score\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Điểm nội bộ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Marketing_Score\",\n      \"physical_name\": \"marketing_score\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Điểm Marketing\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Comment\",\n      \"physical_name\": \"comment\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Nhận xét\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Review_Date\",\n      \"physical_name\": \"review_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày nhận xét\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_music_evaluation",
+        "column_count": 8
+      }
+    },
+    {
+      "id": "448d0db6aef74bc0",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Evaluation_Assignment",
+      "content": "{\n  \"business_name\": \"Fact_Evaluation_Assignment\",\n  \"physical_object\": \"dw.fact_evaluation_assignment\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Ghi nhận việc phân công nhân sự thực hiện chấm điểm tài nguyên âm nhạc.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Music_Evaluation_ID\",\n      \"physical_name\": \"music_evaluation_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã chấm nhạc\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Reviewer_ID\",\n      \"physical_name\": \"reviewer_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã người chấm\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Score\",\n      \"physical_name\": \"score\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Điểm\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Reviewer_Name\",\n      \"physical_name\": \"reviewer_name\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Tên người chấm\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_evaluation_assignment",
+        "column_count": 4
+      }
+    },
+    {
+      "id": "78b1b7700624da98",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Distribution",
+      "content": "{\n  \"business_name\": \"Fact_Distribution\",\n  \"physical_object\": \"dw.fact_distribution\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu phân phối tài nguyên từ DH Stock đến các bộ phận, nhân sự hoặc kênh khai thác.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Distribution_ID\",\n      \"physical_name\": \"distribution_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã phân phối\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Distribution_Date\",\n      \"physical_name\": \"distribution_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày phân phối\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Recipient_Company\",\n      \"physical_name\": \"recipient_company\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Công ty nhận phân phối\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Department\",\n      \"physical_name\": \"department\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Phòng ban\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Team\",\n      \"physical_name\": \"team\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Nhóm làm việc\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Employee\",\n      \"physical_name\": \"employee\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Nhân sự\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Distributed_Employee_ID\",\n      \"physical_name\": \"distributed_employee_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã nhân viên được phân phối\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_distribution",
+        "column_count": 8
+      }
+    },
+    {
+      "id": "e92b5bf6f5db244f",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Label_Operation",
+      "content": "{\n  \"business_name\": \"Fact_Label_Operation\",\n  \"physical_object\": \"dw.fact_label_operation\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu vận hành phát hành nhạc, cấp mã ISRC và quản lý trạng thái phát hành tài nguyên.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Resource_ID\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Release_Status\",\n      \"physical_name\": \"release_status\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Trạng thái phát hành\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Release_Date\",\n      \"physical_name\": \"release_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày phát hành\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_URL\",\n      \"physical_name\": \"acceptance_url\",\n      \"pg_type\": \"varchar(500)\",\n      \"nullable\": true,\n      \"description\": \"Đường dẫn nghiệm thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Distributor\",\n      \"physical_name\": \"distributor\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Nhà phân phối\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_label_operation",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "e39fde6a1f19c395",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_YouTube_Operation",
+      "content": "{\n  \"business_name\": \"Fact_YouTube_Operation\",\n  \"physical_object\": \"dw.fact_youtube_operation\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu vận hành YouTube bao gồm CID, ISRC, Net và thông tin upload lên hệ thống YouTube.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"CID\",\n      \"physical_name\": \"cid\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Content ID\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"NET\",\n      \"physical_name\": \"net\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"NET\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Stock_URL\",\n      \"physical_name\": \"stock_url\",\n      \"pg_type\": \"varchar(500)\",\n      \"nullable\": true,\n      \"description\": \"Đường dẫn DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Submitted_Date\",\n      \"physical_name\": \"submitted_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày gửi\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_youtube_operation",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "7e24185ee0e64b57",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Revenue_YT",
+      "content": "{\n  \"business_name\": \"Fact_Revenue_YT\",\n  \"physical_object\": \"dw.fact_revenue_yt\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu doanh thu phát sinh từ video hoặc tài nguyên trên Youtube.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Revenue_ID\",\n      \"physical_name\": \"revenue_id\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": false,\n      \"description\": \"Mã doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã video\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue_Amount\",\n      \"physical_name\": \"revenue_amount\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue_Date\",\n      \"physical_name\": \"revenue_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày ghi nhận doanh thu\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_revenue_yt",
+        "column_count": 4
+      }
+    },
+    {
+      "id": "03b4f8e0d3f26f3b",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_View_YT",
+      "content": "{\n  \"business_name\": \"Fact_View_YT\",\n  \"physical_object\": \"dw.fact_view_yt\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu lượt xem và các chỉ số hiệu suất video trên Youtube theo thời gian.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"View_ID\",\n      \"physical_name\": \"view_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã lượt xem\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã video\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"View_Count\",\n      \"physical_name\": \"view_count\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượt xem\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Recorded_Date\",\n      \"physical_name\": \"recorded_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày ghi nhận\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"RPM\",\n      \"physical_name\": \"rpm\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Doanh thu trên 1.000 lượt xem (RPM)\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Average_Watch_Time\",\n      \"physical_name\": \"average_watch_time\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Thời gian xem trung bình\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Average_View_Rate\",\n      \"physical_name\": \"average_view_rate\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Tỷ lệ xem trung bình\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_view_yt",
+        "column_count": 7
+      }
+    },
+    {
+      "id": "6f2c5026863b4b72",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Purchase_Cost",
+      "content": "{\n  \"business_name\": \"Fact_Purchase_Cost\",\n  \"physical_object\": \"dw.fact_purchase_cost\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu chi phí phát sinh liên quan đến hoạt động thu mua tài nguyên.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Cost_ID\",\n      \"physical_name\": \"cost_id\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": false,\n      \"description\": \"Mã chi phí\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_ID\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Total_Cost\",\n      \"physical_name\": \"total_cost\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Tổng chi phí\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Additional_Cost\",\n      \"physical_name\": \"additional_cost\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Chi phí phát sinh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Incurred_Datetime\",\n      \"physical_name\": \"incurred_datetime\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Thời gian phát sinh\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_purchase_cost",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "50bff5a4c4a4be65",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_View_Stream_Distro",
+      "content": "{\n  \"business_name\": \"Fact_View_Stream_Distro\",\n  \"physical_object\": \"dw.fact_view_stream_distro\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu doanh thu phát sinh từ video hoặc tài nguyên trên các nền tảng phân phối.\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"ID\",\n      \"physical_name\": \"id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã bản ghi\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Stream_Count\",\n      \"physical_name\": \"stream_count\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượt nghe\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Recorded_Date\",\n      \"physical_name\": \"recorded_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày ghi nhận\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Platform\",\n      \"physical_name\": \"platform\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Nền tảng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist\",\n      \"physical_name\": \"artist\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Nghệ sĩ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"View_Count\",\n      \"physical_name\": \"view_count\",\n      \"pg_type\": \"numeric(20)\",\n      \"nullable\": true,\n      \"description\": \"Số lượt xem\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_view_stream_distro",
+        "column_count": 7
+      }
+    },
+    {
+      "id": "9c033ad225c0e35d",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Revenue_Distro",
+      "content": "{\n  \"business_name\": \"Fact_Revenue_Distro\",\n  \"physical_object\": \"dw.fact_revenue_distro\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu doanh thu theo tháng của báo cáo Distro\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"ID\",\n      \"physical_name\": \"id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã bản ghi\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue_Amount\",\n      \"physical_name\": \"revenue_amount\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue_Month\",\n      \"physical_name\": \"revenue_month\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Tháng ghi nhận doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Platform\",\n      \"physical_name\": \"platform\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Nền tảng\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Artist\",\n      \"physical_name\": \"artist\",\n      \"pg_type\": \"varchar(255)\",\n      \"nullable\": true,\n      \"description\": \"Nghệ sĩ\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"exchange_rate\",\n      \"physical_name\": \"exchange_rate\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_revenue_distro",
+        "column_count": 7
+      }
+    },
+    {
+      "id": "3d38a49ef4b12a57",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Revenue_by_Resources",
+      "content": "{\n  \"business_name\": \"Fact_Revenue_by_Resources\",\n  \"physical_object\": \"dw.fact_revenue_by_resources\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Dữ liệu doanh thu theo ngày của từng đầu tài nguyên\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Revenue_ID\",\n      \"physical_name\": \"revenue_id\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": false,\n      \"description\": \"Mã doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã video\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_ID (DH_Stock_ID)\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã tài nguyên\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue_Amount\",\n      \"physical_name\": \"revenue_amount\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Doanh thu\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Recorded_Date\",\n      \"physical_name\": \"recorded_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày ghi nhận\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"View\",\n      \"physical_name\": \"view\",\n      \"pg_type\": \"numeric\",\n      \"nullable\": true,\n      \"description\": \"View của từng TN\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_revenue_by_resources",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "ed45cd50062f691f",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Bridge_Editing_Vid",
+      "content": "{\n  \"business_name\": \"Bridge_Editing_Vid\",\n  \"physical_object\": \"dw.bridge_editing_vid\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Bảng cầu nối giữa biên tập và video\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Editing_Code\",\n      \"physical_name\": \"editing_code\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": false,\n      \"description\": \"Mã biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"varchar(50)\",\n      \"nullable\": true,\n      \"description\": \"Mã video\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.bridge_editing_vid",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "0567876c2b48aff7",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Fact_Purchase_Order_Detail",
+      "content": "{\n  \"business_name\": \"Fact_Purchase_Order_Detail\",\n  \"physical_object\": \"dw.fact_purchase_order_detail\",\n  \"table_type\": \"Fact\",\n  \"object_type\": null,\n  \"description\": \"Bảng dữ liệu ghi nhận về chi tiết trong từng đơn purchase order\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"PO_Detail_ID\",\n      \"physical_name\": \"po_detail_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã PO Detail\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"PO_ID\",\n      \"physical_name\": \"po_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã PO\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Qty_Order\",\n      \"physical_name\": \"qty_order\",\n      \"pg_type\": \"numeric(18,2)\",\n      \"nullable\": true,\n      \"description\": \"Số lượng Order\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository\",\n      \"physical_name\": \"repository\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_ID\",\n      \"physical_name\": \"repository_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã kho\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.fact_purchase_order_detail",
+        "column_count": 5
+      }
+    },
+    {
+      "id": "825f83bb0eca57bd",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Project_Stock",
+      "content": "{\n  \"business_name\": \"Dim_Project_Stock\",\n  \"physical_object\": \"dw.dim_project_stock\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng dự án lưu trên Quản lý kênh\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Project_ID\",\n      \"physical_name\": \"project_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project_Name\",\n      \"physical_name\": \"project_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên dự án được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_project_stock",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "1ffdb60adace937c",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_SubProject_Stock",
+      "content": "{\n  \"business_name\": \"Dim_SubProject_Stock\",\n  \"physical_object\": \"dw.dim_subproject_stock\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng dự án con lưu trên Quản lý kênh\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Sub_Project_ID\",\n      \"physical_name\": \"sub_project_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã dự án con được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project_Name\",\n      \"physical_name\": \"sub_project_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên dự án con được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_subproject_stock",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "6e832d816451a0f8",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Company_Stock",
+      "content": "{\n  \"business_name\": \"Dim_Company_Stock\",\n  \"physical_object\": \"dw.dim_company_stock\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng công ty lưu trên Quản lý kênh\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Company_ID\",\n      \"physical_name\": \"company_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã công ty được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Company_Name\",\n      \"physical_name\": \"company_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên công ty được tổ chức trên Quản lý kênh\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_company_stock",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "736379a228c0d2e5",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_ISRC",
+      "content": "{\n  \"business_name\": \"Dim_ISRC\",\n  \"physical_object\": \"dw.dim_isrc\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng cầu lưu mã ISRC nối sang doanh thu theo các distro (Tránh null ở Dim_Stock)\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã DH Stock\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"ISRC\",\n      \"physical_name\": \"isrc\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã ISRC\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_isrc",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "a85ec0b279ada3c6",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_A&R",
+      "content": "{\n  \"business_name\": \"Dim_A&R\",\n  \"physical_object\": \"dw.dim_a_and_r\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng lưu các A&R phần sản xuất nhạc\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Mã A&R\",\n      \"physical_name\": \"ma_a_and_r\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã của A&R sản xuất nhạc\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Tên A&R\",\n      \"physical_name\": \"ten_a_and_r\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên của A&R sản xuất nhạc\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_a_and_r",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "7357c316839908a7",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Editing",
+      "content": "{\n  \"business_name\": \"Dim_Editing\",\n  \"physical_object\": \"dw.dim_editing\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"bảng lưu trữ các mã biên tập\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Editing_Code\",\n      \"physical_name\": \"editing_code\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Mã biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Ediiting_Name\",\n      \"physical_name\": \"ediiting_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Tên biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Software\",\n      \"physical_name\": \"software\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Phần mềm biên tập\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Date\",\n      \"physical_name\": \"date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"Ngày tạo\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_editing",
+        "column_count": 4
+      }
+    },
+    {
+      "id": "d43e9e78e3f40c7d",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_USD",
+      "content": "{\n  \"business_name\": \"Dim_USD\",\n  \"physical_object\": \"dw.dim_usd\",\n  \"table_type\": \"Dimension\",\n  \"object_type\": null,\n  \"description\": \"Bảng lưu trữ giá trị USD theo ngày\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"record_date\",\n      \"physical_name\": \"record_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"exchange_rate\",\n      \"physical_name\": \"exchange_rate\",\n      \"pg_type\": \"double precision\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_usd",
+        "column_count": 2
+      }
+    },
+    {
+      "id": "d821dc657945d313",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Mart_Team_Usage",
+      "content": "{\n  \"business_name\": \"Mart_Team_Usage\",\n  \"physical_object\": \"mart.mart_team_usage\",\n  \"table_type\": \"Summary\",\n  \"object_type\": null,\n  \"description\": \"Bảng mart tổng hợp tài nguyên đã được phân phối và sử dụng theo team phân phối\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Team_Usage\",\n      \"physical_name\": \"team_usage\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Distributed_Resources\",\n      \"physical_name\": \"distributed_resources\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Usage_Resources\",\n      \"physical_name\": \"usage_resources\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"View\",\n      \"physical_name\": \"view\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue\",\n      \"physical_name\": \"revenue\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Growth_View\",\n      \"physical_name\": \"growth_view\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Growth_Revenue\",\n      \"physical_name\": \"growth_revenue\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Metric_Month\",\n      \"physical_name\": \"metric_month\",\n      \"pg_type\": \"date\",\n      \"nullable\": false,\n      \"description\": \"Tháng chốt số liệu; cột kỹ thuật phục vụ phân tích theo thời gian.\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Department\",\n      \"physical_name\": \"department\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Phòng ban; cột kỹ thuật phục vụ drill-down.\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "mart.mart_team_usage",
+        "column_count": 9
+      }
+    },
+    {
+      "id": "73b61d400d4a66ee",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Mart_Resource_Channel",
+      "content": "{\n  \"business_name\": \"Mart_Resource_Channel\",\n  \"physical_object\": \"mart.mart_resource_channel\",\n  \"table_type\": \"Summary\",\n  \"object_type\": null,\n  \"description\": \"\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Resource_ID\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_Name\",\n      \"physical_name\": \"resource_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Project\",\n      \"physical_name\": \"project\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Sub_Project\",\n      \"physical_name\": \"sub_project\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_Score\",\n      \"physical_name\": \"acceptance_score\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_Type\",\n      \"physical_name\": \"resource_type\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"View\",\n      \"physical_name\": \"view\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Revenue\",\n      \"physical_name\": \"revenue\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Growth_View\",\n      \"physical_name\": \"growth_view\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Growth_Revenue\",\n      \"physical_name\": \"growth_revenue\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Channel_Use\",\n      \"physical_name\": \"channel_use\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_Use\",\n      \"physical_name\": \"video_use\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Metric_Month\",\n      \"physical_name\": \"metric_month\",\n      \"pg_type\": \"date\",\n      \"nullable\": false,\n      \"description\": \"Tháng chốt số liệu; cột kỹ thuật phục vụ tăng trưởng và dự báo.\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "mart.mart_resource_channel",
+        "column_count": 13
+      }
+    },
+    {
+      "id": "ffb82016cb908523",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dim_Resources",
+      "content": "{\n  \"business_name\": \"Dim_Resources\",\n  \"physical_object\": \"dw.dim_resources\",\n  \"table_type\": \"Dim\",\n  \"object_type\": null,\n  \"description\": \"Bảng tổng hợp tài nguyên bao gồm ERP, tài nguyên thu mua và tài nguyên trước ERP\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"ERP_ID\",\n      \"physical_name\": \"erp_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Song_code\",\n      \"physical_name\": \"song_code\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Resource_name\",\n      \"physical_name\": \"resource_name\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_ID\",\n      \"physical_name\": \"repository_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Repository_type\",\n      \"physical_name\": \"repository_type\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_score\",\n      \"physical_name\": \"acceptance_score\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Acceptance_cost\",\n      \"physical_name\": \"acceptance_cost\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"acceptance_date\",\n      \"physical_name\": \"acceptance_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Production_Plan_Detail_ID\",\n      \"physical_name\": \"production_plan_detail_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"status\",\n      \"physical_name\": \"status\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"so_id\",\n      \"physical_name\": \"so_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"po_detail_id\",\n      \"physical_name\": \"po_detail_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"DH_Stock_ID\",\n      \"physical_name\": \"dh_stock_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "dw.dim_resources",
+        "column_count": 13
+      }
+    },
+    {
+      "id": "f99e728f1da1ded2",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Mart_Avg_SLA_Ord_Disribution",
+      "content": "{\n  \"business_name\": \"Mart_Avg_SLA_Ord_Disribution\",\n  \"physical_object\": \"mart.mart_avg_sla_ord_disribution\",\n  \"table_type\": \"Summary\",\n  \"object_type\": null,\n  \"description\": \"Bảng tổng hợp số lượng tài nguyên và SLA từ lúc phân phối tới lúc\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"repository\",\n      \"physical_name\": \"repository\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"sub_project\",\n      \"physical_name\": \"sub_project\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"project\",\n      \"physical_name\": \"project\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"number_resources\",\n      \"physical_name\": \"number_resources\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"sla_ord_distribution\",\n      \"physical_name\": \"sla_ord_distribution\",\n      \"pg_type\": \"numeric(20,4)\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Snapshot_Date\",\n      \"physical_name\": \"snapshot_date\",\n      \"pg_type\": \"date\",\n      \"nullable\": false,\n      \"description\": \"Ngày chốt snapshot; cột kỹ thuật phục vụ freshness.\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "mart.mart_avg_sla_ord_disribution",
+        "column_count": 6
+      }
+    },
+    {
+      "id": "a39e3590204c40e8",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Mart_Resources_Video_Channel",
+      "content": "{\n  \"business_name\": \"Mart_Resources_Video_Channel\",\n  \"physical_object\": \"mart.mart_resources_video_channel\",\n  \"table_type\": \"Summary\",\n  \"object_type\": null,\n  \"description\": \"Bảng tổng hợp các tài nguyên thuộc từng video, kênh, phòng ban, nhân sự cầm kênh tương ứng\",\n  \"database_comment\": null,\n  \"columns\": [\n    {\n      \"business_name\": \"Link_video\",\n      \"physical_name\": \"link_video\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Link_Channel\",\n      \"physical_name\": \"link_channel\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"resource_id\",\n      \"physical_name\": \"resource_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"position\",\n      \"physical_name\": \"position\",\n      \"pg_type\": \"bigint\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Network\",\n      \"physical_name\": \"network\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"company\",\n      \"physical_name\": \"company\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"department\",\n      \"physical_name\": \"department\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"employee\",\n      \"physical_name\": \"employee\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Video_ID\",\n      \"physical_name\": \"video_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Business key video; cột kỹ thuật phục vụ join có kiểm soát.\",\n      \"database_comment\": null\n    },\n    {\n      \"business_name\": \"Channel_ID\",\n      \"physical_name\": \"channel_id\",\n      \"pg_type\": \"text\",\n      \"nullable\": true,\n      \"description\": \"Business key channel; cột kỹ thuật phục vụ join có kiểm soát.\",\n      \"database_comment\": null\n    }\n  ],\n  \"primary_key\": null,\n  \"foreign_keys\": [],\n  \"unique_constraints\": [],\n  \"unique_indexes\": []\n}",
+      "kind": "table",
+      "metadata": {
+        "physical_object": "mart.mart_resources_video_channel",
+        "column_count": 10
+      }
+    },
+    {
+      "id": "5e94945211eb2381",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Fact_Artist_Assignment",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Fact_Artist_Assignment\",\n  \"issue\": \"Có detail sheet và Columns nhưng thiếu dòng trong Tables\",\n  \"decision\": \"Business xác nhận thuộc scope; tạo tại dw.fact_artist_assignment với sequence 23.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "cdebafd78b81dbed",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Dim_Order_Employee",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Dim_Order_Employee\",\n  \"issue\": \"Columns dùng Dim_Emp_Order\",\n  \"decision\": \"Canonical Tables + detail sheet; Columns chỉ bổ sung Team.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "3d14be4996979237",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Dim_Sale_Order",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Dim_Sale_Order\",\n  \"issue\": \"Columns dùng Dim_Sale_Oder\",\n  \"decision\": \"Canonical Tables: Dim_Sale_Order.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "26ba081f0e8b53a4",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Fact_Sale_Order_Detail",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Fact_Sale_Order_Detail\",\n  \"issue\": \"Columns dùng Fact_Sale_Oder_Detail\",\n  \"decision\": \"Canonical Tables: Fact_Sale_Order_Detail.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "2aa7b58dcbdeda5d",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Bridge_Editing_Vid",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Bridge_Editing_Vid\",\n  \"issue\": \"Detail sheet dùng Bridge_BT_Vid\",\n  \"decision\": \"Canonical Tables: Bridge_Editing_Vid.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "730cac0cfcda884d",
+      "source": "knowledge/schema_manifest.json",
+      "title": "Dictionary reconciliation: Fact_Revenue_YT",
+      "content": "{\n  \"severity\": \"resolved\",\n  \"table\": \"Fact_Revenue_YT\",\n  \"issue\": \"Tables link trỏ sai sheet\",\n  \"decision\": \"Dùng detail sheet Fact_Revenue_YT.\"\n}",
+      "kind": "dictionary_conflict",
+      "metadata": {
+        "severity": "resolved"
+      }
+    },
+    {
+      "id": "3097380c6f5b9367",
+      "source": "semantic/kpi_catalog.json",
+      "title": "distributed_resources",
+      "content": "{\n  \"code\": \"distributed_resources\",\n  \"name_vi\": \"Số tài nguyên được phân phối\",\n  \"definition_vi\": \"Số tài nguyên DH Stock được phân phối cho một team trong kỳ báo cáo.\",\n  \"formula_sql\": \"SUM(distributed_resources)\",\n  \"unit\": \"resource\",\n  \"source_mart\": \"mart.mart_team_usage\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "646bb641da74f268",
+      "source": "semantic/kpi_catalog.json",
+      "title": "usage_resources",
+      "content": "{\n  \"code\": \"usage_resources\",\n  \"name_vi\": \"Số tài nguyên đã sử dụng\",\n  \"definition_vi\": \"Số tài nguyên xuất hiện trong biên tập của video đã phát hành.\",\n  \"formula_sql\": \"SUM(usage_resources)\",\n  \"unit\": \"resource\",\n  \"source_mart\": \"mart.mart_team_usage\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "2d652a632d6f80b7",
+      "source": "semantic/kpi_catalog.json",
+      "title": "usage_rate_pct",
+      "content": "{\n  \"code\": \"usage_rate_pct\",\n  \"name_vi\": \"Tỷ lệ sử dụng tài nguyên\",\n  \"definition_vi\": \"Tỷ lệ tài nguyên đã sử dụng trên số tài nguyên được phân phối.\",\n  \"formula_sql\": \"100.0 * SUM(usage_resources) / NULLIF(SUM(distributed_resources), 0)\",\n  \"unit\": \"%\",\n  \"source_mart\": \"mart.mart_team_usage\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "3fc3bfd3cc1316e7",
+      "source": "semantic/kpi_catalog.json",
+      "title": "views",
+      "content": "{\n  \"code\": \"views\",\n  \"name_vi\": \"Lượt xem\",\n  \"definition_vi\": \"Tổng lượt xem trong phạm vi lọc.\",\n  \"formula_sql\": \"SUM(view)\",\n  \"unit\": \"view\",\n  \"source_mart\": [\n    \"mart.mart_team_usage\",\n    \"mart.mart_resource_channel\"\n  ],\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "8ff11d9b0dd90627",
+      "source": "semantic/kpi_catalog.json",
+      "title": "revenue",
+      "content": "{\n  \"code\": \"revenue\",\n  \"name_vi\": \"Doanh thu\",\n  \"definition_vi\": \"Tổng doanh thu trong phạm vi lọc và kỳ báo cáo.\",\n  \"formula_sql\": \"SUM(revenue)\",\n  \"unit\": \"USD\",\n  \"source_mart\": [\n    \"mart.mart_team_usage\",\n    \"mart.mart_resource_channel\"\n  ],\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "2dc71ed9d56b4462",
+      "source": "semantic/kpi_catalog.json",
+      "title": "growth_view_pct",
+      "content": "{\n  \"code\": \"growth_view_pct\",\n  \"name_vi\": \"Tăng trưởng lượt xem theo tháng\",\n  \"definition_vi\": \"Phần trăm thay đổi lượt xem của tháng hiện tại so với tháng liền trước.\",\n  \"formula_sql\": \"100.0 * (view_current - view_previous) / NULLIF(view_previous, 0)\",\n  \"unit\": \"%\",\n  \"source_mart\": [\n    \"mart.mart_team_usage\",\n    \"mart.mart_resource_channel\"\n  ],\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "aefdb9776cbd050d",
+      "source": "semantic/kpi_catalog.json",
+      "title": "growth_revenue_pct",
+      "content": "{\n  \"code\": \"growth_revenue_pct\",\n  \"name_vi\": \"Tăng trưởng doanh thu theo tháng\",\n  \"definition_vi\": \"Phần trăm thay đổi doanh thu của tháng hiện tại so với tháng liền trước.\",\n  \"formula_sql\": \"100.0 * (revenue_current - revenue_previous) / NULLIF(revenue_previous, 0)\",\n  \"unit\": \"%\",\n  \"source_mart\": [\n    \"mart.mart_team_usage\",\n    \"mart.mart_resource_channel\"\n  ],\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "2a4b7a30e4e33cab",
+      "source": "semantic/kpi_catalog.json",
+      "title": "acceptance_score_avg",
+      "content": "{\n  \"code\": \"acceptance_score_avg\",\n  \"name_vi\": \"Điểm nghiệm thu trung bình\",\n  \"definition_vi\": \"Điểm nghiệm thu trung bình của tài nguyên trong phạm vi lọc.\",\n  \"formula_sql\": \"AVG(acceptance_score)\",\n  \"unit\": \"point\",\n  \"source_mart\": \"mart.mart_resource_channel\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "579f77fa015ef85b",
+      "source": "semantic/kpi_catalog.json",
+      "title": "channel_use",
+      "content": "{\n  \"code\": \"channel_use\",\n  \"name_vi\": \"Số kênh sử dụng tài nguyên\",\n  \"definition_vi\": \"Số kênh khác nhau có video sử dụng tài nguyên.\",\n  \"formula_sql\": \"MAX(channel_use) at resource grain\",\n  \"unit\": \"channel\",\n  \"source_mart\": \"mart.mart_resource_channel\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "21ed9ee9e749f8e1",
+      "source": "semantic/kpi_catalog.json",
+      "title": "video_use",
+      "content": "{\n  \"code\": \"video_use\",\n  \"name_vi\": \"Số video sử dụng tài nguyên\",\n  \"definition_vi\": \"Số video khác nhau sử dụng tài nguyên.\",\n  \"formula_sql\": \"MAX(video_use) at resource grain\",\n  \"unit\": \"video\",\n  \"source_mart\": \"mart.mart_resource_channel\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "41087ab468d15a8a",
+      "source": "semantic/kpi_catalog.json",
+      "title": "number_resources",
+      "content": "{\n  \"code\": \"number_resources\",\n  \"name_vi\": \"Số lượng tài nguyên\",\n  \"definition_vi\": \"Số tài nguyên thuộc phạm vi kho, dự án và dự án con.\",\n  \"formula_sql\": \"SUM(number_resources)\",\n  \"unit\": \"resource\",\n  \"source_mart\": \"mart.mart_avg_sla_ord_disribution\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "85b03333f27b5a3c",
+      "source": "semantic/kpi_catalog.json",
+      "title": "avg_distribution_sla_days",
+      "content": "{\n  \"code\": \"avg_distribution_sla_days\",\n  \"name_vi\": \"SLA phân phối trung bình\",\n  \"definition_vi\": \"Số ngày trung bình từ ngày xác nhận PO đến ngày phân phối tài nguyên.\",\n  \"formula_sql\": \"SUM(sla_ord_distribution * number_resources) / NULLIF(SUM(number_resources), 0)\",\n  \"unit\": \"day\",\n  \"source_mart\": \"mart.mart_avg_sla_ord_disribution\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "1863a09ef79ebc65",
+      "source": "semantic/kpi_catalog.json",
+      "title": "rpm",
+      "content": "{\n  \"code\": \"rpm\",\n  \"name_vi\": \"Doanh thu trên một nghìn lượt xem\",\n  \"definition_vi\": \"Doanh thu tạo ra trên mỗi 1.000 lượt xem.\",\n  \"formula_sql\": \"1000.0 * SUM(revenue) / NULLIF(SUM(view), 0)\",\n  \"unit\": \"USD/1,000 views\",\n  \"source_mart\": \"mart.mart_resource_channel\",\n  \"status\": \"business_confirmed\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "5cfda8ff01c55668",
+      "source": "semantic/kpi_catalog.json",
+      "title": "roi_pct",
+      "content": "{\n  \"code\": \"roi_pct\",\n  \"name_vi\": \"ROI\",\n  \"definition_vi\": \"Tỷ suất lợi nhuận trên chi phí đầu tư.\",\n  \"formula_sql\": \"100.0 * (revenue - cost) / NULLIF(cost, 0)\",\n  \"unit\": \"%\",\n  \"source_mart\": null,\n  \"status\": \"definition_only\",\n  \"caveat\": \"Bốn Mart hiện tại chưa có cost cùng grain nên chỉ trả định nghĩa, không trả số ROI.\"\n}",
+      "kind": "kpi",
+      "metadata": {
+        "status": "definition_only"
+      }
+    },
+    {
+      "id": "09d55d7fea272b20",
+      "source": "semantic/semantic_model.json",
+      "title": "Mart_Team_Usage",
+      "content": "{\n  \"name\": \"Mart_Team_Usage\",\n  \"physical_object\": \"mart.mart_team_usage\",\n  \"status\": \"business_confirmed\",\n  \"description_vi\": \"Tổng hợp mức phân phối, sử dụng, lượt xem và doanh thu theo team và tháng.\",\n  \"grain\": [\n    \"team_usage\",\n    \"metric_month\"\n  ],\n  \"dimensions\": [\n    {\n      \"name\": \"team\",\n      \"column\": \"team_usage\",\n      \"type\": \"string\",\n      \"synonyms\": [\n        \"nhóm\",\n        \"đội\"\n      ]\n    },\n    {\n      \"name\": \"department\",\n      \"column\": \"department\",\n      \"type\": \"string\",\n      \"technical_extension\": true\n    },\n    {\n      \"name\": \"metric_month\",\n      \"column\": \"metric_month\",\n      \"type\": \"date\",\n      \"technical_extension\": true\n    }\n  ],\n  \"filter_fields\": [],\n  \"metrics\": [\n    {\n      \"name\": \"distributed_resources\",\n      \"expression\": \"SUM(distributed_resources)\"\n    },\n    {\n      \"name\": \"usage_resources\",\n      \"expression\": \"SUM(usage_resources)\"\n    },\n    {\n      \"name\": \"usage_rate_pct\",\n      \"expression\": \"ROUND(100.0 * SUM(usage_resources) / NULLIF(SUM(distributed_resources), 0), 2)\"\n    },\n    {\n      \"name\": \"views\",\n      \"expression\": \"SUM(view)\"\n    },\n    {\n      \"name\": \"revenue\",\n      \"expression\": \"ROUND(SUM(revenue), 2)\"\n    },\n    {\n      \"name\": \"growth_view_pct\",\n      \"expression\": \"ROUND(AVG(growth_view), 2)\"\n    },\n    {\n      \"name\": \"growth_revenue_pct\",\n      \"expression\": \"ROUND(AVG(growth_revenue), 2)\"\n    },\n    {\n      \"name\": \"revenue_per_used_resource\",\n      \"expression\": \"ROUND(SUM(revenue) / NULLIF(SUM(usage_resources), 0), 2)\"\n    }\n  ]\n}",
+      "kind": "mart",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "8d5ebc2923201c77",
+      "source": "semantic/semantic_model.json",
+      "title": "Mart_Resource_Channel",
+      "content": "{\n  \"name\": \"Mart_Resource_Channel\",\n  \"physical_object\": \"mart.mart_resource_channel\",\n  \"status\": \"business_confirmed\",\n  \"description_vi\": \"Hiệu quả, mức sử dụng và tăng trưởng của tài nguyên theo dự án và tháng.\",\n  \"grain\": [\n    \"resource_id\",\n    \"metric_month\"\n  ],\n  \"dimensions\": [\n    {\n      \"name\": \"resource_id\",\n      \"column\": \"resource_id\",\n      \"type\": \"string\",\n      \"synonyms\": [\n        \"dh stock id\",\n        \"mã tài nguyên\"\n      ]\n    },\n    {\n      \"name\": \"resource_name\",\n      \"column\": \"resource_name\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"project\",\n      \"column\": \"project\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"sub_project\",\n      \"column\": \"sub_project\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"resource_type\",\n      \"column\": \"resource_type\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"metric_month\",\n      \"column\": \"metric_month\",\n      \"type\": \"date\",\n      \"technical_extension\": true\n    }\n  ],\n  \"filter_fields\": [],\n  \"metrics\": [\n    {\n      \"name\": \"views\",\n      \"expression\": \"SUM(view)\"\n    },\n    {\n      \"name\": \"revenue\",\n      \"expression\": \"ROUND(SUM(revenue), 2)\"\n    },\n    {\n      \"name\": \"acceptance_score_avg\",\n      \"expression\": \"ROUND(AVG(acceptance_score), 2)\"\n    },\n    {\n      \"name\": \"growth_view_pct\",\n      \"expression\": \"ROUND(AVG(growth_view), 2)\"\n    },\n    {\n      \"name\": \"growth_revenue_pct\",\n      \"expression\": \"ROUND(AVG(growth_revenue), 2)\"\n    },\n    {\n      \"name\": \"channel_use\",\n      \"expression\": \"MAX(channel_use)\"\n    },\n    {\n      \"name\": \"video_use\",\n      \"expression\": \"MAX(video_use)\"\n    },\n    {\n      \"name\": \"rpm\",\n      \"expression\": \"ROUND(1000.0 * SUM(revenue) / NULLIF(SUM(view), 0), 4)\"\n    }\n  ]\n}",
+      "kind": "mart",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "dd7c3a827f098156",
+      "source": "semantic/semantic_model.json",
+      "title": "Mart_Avg_SLA_Ord_Disribution",
+      "content": "{\n  \"name\": \"Mart_Avg_SLA_Ord_Disribution\",\n  \"physical_object\": \"mart.mart_avg_sla_ord_disribution\",\n  \"status\": \"business_confirmed\",\n  \"description_vi\": \"Số lượng tài nguyên và SLA trung bình từ khi xác nhận đơn hàng đến phân phối.\",\n  \"grain\": [\n    \"repository\",\n    \"sub_project\",\n    \"project\",\n    \"snapshot_date\"\n  ],\n  \"dimensions\": [\n    {\n      \"name\": \"repository\",\n      \"column\": \"repository\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"sub_project\",\n      \"column\": \"sub_project\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"project\",\n      \"column\": \"project\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"snapshot_date\",\n      \"column\": \"snapshot_date\",\n      \"type\": \"date\",\n      \"technical_extension\": true\n    }\n  ],\n  \"filter_fields\": [],\n  \"metrics\": [\n    {\n      \"name\": \"number_resources\",\n      \"expression\": \"SUM(number_resources)\"\n    },\n    {\n      \"name\": \"avg_distribution_sla_days\",\n      \"expression\": \"ROUND(SUM(sla_ord_distribution * number_resources) / NULLIF(SUM(number_resources), 0), 2)\"\n    }\n  ]\n}",
+      "kind": "mart",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "9b533904ebd74d5a",
+      "source": "semantic/semantic_model.json",
+      "title": "Mart_Resources_Video_Channel",
+      "content": "{\n  \"name\": \"Mart_Resources_Video_Channel\",\n  \"physical_object\": \"mart.mart_resources_video_channel\",\n  \"status\": \"business_confirmed\",\n  \"description_vi\": \"Ánh xạ tài nguyên với video, kênh, network, công ty và nhân sự quản lý.\",\n  \"grain\": [\n    \"resource_id\",\n    \"video_id\",\n    \"channel_id\"\n  ],\n  \"dimensions\": [\n    {\n      \"name\": \"resource_id\",\n      \"column\": \"resource_id\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"video_id\",\n      \"column\": \"video_id\",\n      \"type\": \"string\",\n      \"technical_extension\": true\n    },\n    {\n      \"name\": \"channel_id\",\n      \"column\": \"channel_id\",\n      \"type\": \"string\",\n      \"technical_extension\": true\n    },\n    {\n      \"name\": \"link_video\",\n      \"column\": \"link_video\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"link_channel\",\n      \"column\": \"link_channel\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"position\",\n      \"column\": \"position\",\n      \"type\": \"integer\"\n    },\n    {\n      \"name\": \"network\",\n      \"column\": \"network\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"company\",\n      \"column\": \"company\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"department\",\n      \"column\": \"department\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"employee\",\n      \"column\": \"employee\",\n      \"type\": \"string\"\n    }\n  ],\n  \"filter_fields\": [],\n  \"metrics\": [\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT resource_id)\"\n    },\n    {\n      \"name\": \"video_count\",\n      \"expression\": \"COUNT(DISTINCT video_id)\"\n    },\n    {\n      \"name\": \"channel_count\",\n      \"expression\": \"COUNT(DISTINCT channel_id)\"\n    },\n    {\n      \"name\": \"employee_count\",\n      \"expression\": \"COUNT(DISTINCT employee)\"\n    },\n    {\n      \"name\": \"network_count\",\n      \"expression\": \"COUNT(DISTINCT network)\"\n    },\n    {\n      \"name\": \"company_count\",\n      \"expression\": \"COUNT(DISTINCT company)\"\n    }\n  ]\n}",
+      "kind": "mart",
+      "metadata": {
+        "status": "business_confirmed"
+      }
+    },
+    {
+      "id": "d30fbc4616272d35",
+      "source": "semantic/warehouse_model.json",
+      "title": "Project_Hierarchy",
+      "content": "{\n  \"name\": \"Project_Hierarchy\",\n  \"description_vi\": \"Danh mục dự án, dự án con và kho.\",\n  \"from_sql\": \"dw.dim_project p LEFT JOIN dw.dim_sub_project sp ON sp.project_id = p.project_id LEFT JOIN dw.dim_repository r ON r.sub_project_id = sp.sub_project_id\",\n  \"dimensions\": [\n    {\n      \"name\": \"project_id\",\n      \"expression\": \"p.project_id\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    },\n    {\n      \"name\": \"project_status\",\n      \"expression\": \"p.status\"\n    },\n    {\n      \"name\": \"project_note\",\n      \"expression\": \"p.note\"\n    },\n    {\n      \"name\": \"sub_project_id\",\n      \"expression\": \"sp.sub_project_id\"\n    },\n    {\n      \"name\": \"sub_project_name\",\n      \"expression\": \"sp.sub_project_name\"\n    },\n    {\n      \"name\": \"repository_id\",\n      \"expression\": \"r.repository_id\"\n    },\n    {\n      \"name\": \"repository_name\",\n      \"expression\": \"r.repository_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"project_count\",\n      \"expression\": \"COUNT(DISTINCT p.project_id)\"\n    },\n    {\n      \"name\": \"sub_project_count\",\n      \"expression\": \"COUNT(DISTINCT sp.sub_project_id)\"\n    },\n    {\n      \"name\": \"repository_count\",\n      \"expression\": \"COUNT(DISTINCT r.repository_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "bda54468e238020c",
+      "source": "semantic/warehouse_model.json",
+      "title": "Resource_Catalog",
+      "content": "{\n  \"name\": \"Resource_Catalog\",\n  \"description_vi\": \"Tài nguyên và hierarchy dự án/kho, gồm trạng thái và thông tin nghiệm thu.\",\n  \"from_sql\": \"dw.dim_resources res LEFT JOIN (SELECT DISTINCT dh_stock_id FROM dw.dim_purchased_resource) pr ON pr.dh_stock_id = res.dh_stock_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id\",\n  \"time_dimension\": \"acceptance_date\",\n  \"dimensions\": [\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"res.dh_stock_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"res.resource_name\"\n    },\n    {\n      \"name\": \"resource_status\",\n      \"expression\": \"res.status\"\n    },\n    {\n      \"name\": \"resource_type\",\n      \"expression\": \"CASE WHEN pr.dh_stock_id IS NOT NULL THEN 'Thu mua' ELSE 'Sản xuất' END\"\n    },\n    {\n      \"name\": \"repository_id\",\n      \"expression\": \"repo.repository_id\"\n    },\n    {\n      \"name\": \"repository_name\",\n      \"expression\": \"repo.repository_name\"\n    },\n    {\n      \"name\": \"sub_project_id\",\n      \"expression\": \"sp.sub_project_id\"\n    },\n    {\n      \"name\": \"sub_project_name\",\n      \"expression\": \"sp.sub_project_name\"\n    },\n    {\n      \"name\": \"project_id\",\n      \"expression\": \"p.project_id\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    },\n    {\n      \"name\": \"acceptance_date\",\n      \"expression\": \"res.acceptance_date\"\n    },\n    {\n      \"name\": \"production_plan_detail_id\",\n      \"expression\": \"res.production_plan_detail_id\"\n    },\n    {\n      \"name\": \"po_detail_id\",\n      \"expression\": \"res.po_detail_id\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT res.dh_stock_id)\"\n    },\n    {\n      \"name\": \"acceptance_score_avg\",\n      \"expression\": \"ROUND(AVG(res.acceptance_score), 2)\"\n    },\n    {\n      \"name\": \"acceptance_cost_total\",\n      \"expression\": \"ROUND(SUM(res.acceptance_cost), 2)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "a1a6976e8f9cf19c",
+      "source": "semantic/warehouse_model.json",
+      "title": "Youtube_Performance",
+      "content": "{\n  \"name\": \"Youtube_Performance\",\n  \"description_vi\": \"Doanh thu và lượt xem YouTube đã pre-aggregate theo video-tháng để tránh Fact-to-Fact fanout.\",\n  \"from_sql\": \"(SELECT COALESCE(rv.video_id, vw.video_id) AS video_id, COALESCE(rv.metric_month, vw.metric_month) AS metric_month, rv.revenue, vw.views FROM (SELECT video_id, date_trunc('month', revenue_date)::date AS metric_month, SUM(revenue_amount) AS revenue FROM dw.fact_revenue_yt GROUP BY video_id, date_trunc('month', revenue_date)::date) rv FULL OUTER JOIN (SELECT video_id, date_trunc('month', recorded_date)::date AS metric_month, SUM(view_count) AS views FROM dw.fact_view_yt GROUP BY video_id, date_trunc('month', recorded_date)::date) vw ON vw.video_id = rv.video_id AND vw.metric_month = rv.metric_month) yt LEFT JOIN dw.dim_video v ON v.video_id = yt.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id LEFT JOIN dw.dim_project p ON p.project_id = c.project_id\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"yt.metric_month\"\n    },\n    {\n      \"name\": \"video_id\",\n      \"expression\": \"v.video_id\"\n    },\n    {\n      \"name\": \"video_name\",\n      \"expression\": \"v.video_name\"\n    },\n    {\n      \"name\": \"video_url\",\n      \"expression\": \"v.video_url\"\n    },\n    {\n      \"name\": \"published_date\",\n      \"expression\": \"v.published_date\"\n    },\n    {\n      \"name\": \"channel_id\",\n      \"expression\": \"c.channel_id\"\n    },\n    {\n      \"name\": \"channel_name\",\n      \"expression\": \"c.channel_name\"\n    },\n    {\n      \"name\": \"channel_employee\",\n      \"expression\": \"c.employee_name\"\n    },\n    {\n      \"name\": \"network\",\n      \"expression\": \"c.network\"\n    },\n    {\n      \"name\": \"company\",\n      \"expression\": \"COALESCE(c.company_name, c.company)\"\n    },\n    {\n      \"name\": \"project_id\",\n      \"expression\": \"p.project_id\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"revenue\",\n      \"expression\": \"ROUND(SUM(COALESCE(yt.revenue, 0)), 2)\"\n    },\n    {\n      \"name\": \"views\",\n      \"expression\": \"SUM(COALESCE(yt.views, 0))\"\n    },\n    {\n      \"name\": \"rpm\",\n      \"expression\": \"ROUND(1000.0 * SUM(COALESCE(yt.revenue, 0)) / NULLIF(SUM(COALESCE(yt.views, 0)), 0), 4)\"\n    },\n    {\n      \"name\": \"video_count\",\n      \"expression\": \"COUNT(DISTINCT yt.video_id)\"\n    },\n    {\n      \"name\": \"channel_count\",\n      \"expression\": \"COUNT(DISTINCT c.channel_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "23c9d8112364b688",
+      "source": "semantic/warehouse_model.json",
+      "title": "Distribution_Usage",
+      "content": "{\n  \"name\": \"Distribution_Usage\",\n  \"description_vi\": \"Tài nguyên phân phối và trạng thái đã sử dụng trong video phát hành.\",\n  \"from_sql\": \"(SELECT d.*, EXISTS (SELECT 1 FROM dw.fact_editing e JOIN dw.bridge_editing_vid b ON b.editing_code = e.editing_code JOIN dw.dim_video v ON v.video_id = b.video_id WHERE e.dh_stock_id = d.dh_stock_id AND v.published_date IS NOT NULL) AS is_used FROM dw.fact_distribution d) du LEFT JOIN dw.dim_stock s ON s.dh_stock_id = du.dh_stock_id LEFT JOIN dw.dim_distributed_employee emp ON emp.emp_id = du.distributed_employee_id\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"date_trunc('month', du.distribution_date)::date\"\n    },\n    {\n      \"name\": \"distribution_date\",\n      \"expression\": \"du.distribution_date\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"du.dh_stock_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"s.name\"\n    },\n    {\n      \"name\": \"isrc\",\n      \"expression\": \"s.isrc\"\n    },\n    {\n      \"name\": \"team\",\n      \"expression\": \"trim(du.team)\"\n    },\n    {\n      \"name\": \"department\",\n      \"expression\": \"du.department\"\n    },\n    {\n      \"name\": \"employee\",\n      \"expression\": \"COALESCE(emp.emp_name, du.employee)\"\n    },\n    {\n      \"name\": \"recipient_company\",\n      \"expression\": \"du.recipient_company\"\n    },\n    {\n      \"name\": \"is_used\",\n      \"expression\": \"du.is_used\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"distribution_events\",\n      \"expression\": \"COUNT(DISTINCT du.distribution_id)\"\n    },\n    {\n      \"name\": \"distributed_resources\",\n      \"expression\": \"COUNT(DISTINCT du.dh_stock_id)\"\n    },\n    {\n      \"name\": \"usage_resources\",\n      \"expression\": \"COUNT(DISTINCT du.dh_stock_id) FILTER (WHERE du.is_used)\"\n    },\n    {\n      \"name\": \"usage_rate_pct\",\n      \"expression\": \"ROUND(100.0 * COUNT(DISTINCT du.dh_stock_id) FILTER (WHERE du.is_used) / NULLIF(COUNT(DISTINCT du.dh_stock_id), 0), 2)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "b7bfba36eb8c753c",
+      "source": "semantic/warehouse_model.json",
+      "title": "Production_Artist",
+      "content": "{\n  \"name\": \"Production_Artist\",\n  \"description_vi\": \"Kế hoạch sản xuất, sale order detail, nghệ sĩ và tài nguyên liên quan.\",\n  \"from_sql\": \"dw.fact_production_plan_detail ppd LEFT JOIN dw.fact_production_plan pp ON pp.production_plan_id = ppd.production_plan_id LEFT JOIN dw.fact_sale_order_detail sod ON sod.so_detail_id = ppd.so_detail_id LEFT JOIN dw.fact_artist_assignment faa ON faa.production_plan_detail_id = ppd.production_plan_detail_id LEFT JOIN dw.dim_artist a ON a.artist_id = faa.artist_id LEFT JOIN dw.dim_resources res ON res.production_plan_detail_id = ppd.production_plan_detail_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id\",\n  \"time_dimension\": \"production_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"production_plan_detail_id\",\n      \"expression\": \"ppd.production_plan_detail_id\"\n    },\n    {\n      \"name\": \"production_plan_id\",\n      \"expression\": \"pp.production_plan_id\"\n    },\n    {\n      \"name\": \"plan_name\",\n      \"expression\": \"pp.plan_name\"\n    },\n    {\n      \"name\": \"production_month\",\n      \"expression\": \"pp.production_month\"\n    },\n    {\n      \"name\": \"plan_status\",\n      \"expression\": \"pp.status\"\n    },\n    {\n      \"name\": \"so_detail_id\",\n      \"expression\": \"sod.so_detail_id\"\n    },\n    {\n      \"name\": \"artist_id\",\n      \"expression\": \"a.artist_id\"\n    },\n    {\n      \"name\": \"artist_name\",\n      \"expression\": \"COALESCE(a.artist_name, faa.artist_name)\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"res.dh_stock_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"res.resource_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    },\n    {\n      \"name\": \"production_manager\",\n      \"expression\": \"ppd.production_manager\"\n    },\n    {\n      \"name\": \"ar_manager\",\n      \"expression\": \"ppd.ar_manager\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"assignment_count\",\n      \"expression\": \"COUNT(DISTINCT ppd.production_plan_detail_id || ':' || COALESCE(a.artist_id, faa.artist_name, ''))\"\n    },\n    {\n      \"name\": \"artist_count\",\n      \"expression\": \"COUNT(DISTINCT COALESCE(a.artist_id, faa.artist_name))\"\n    },\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT res.dh_stock_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "bd7aa85eed8a09b7",
+      "source": "semantic/warehouse_model.json",
+      "title": "Purchase_Orders",
+      "content": "{\n  \"name\": \"Purchase_Orders\",\n  \"description_vi\": \"Purchase order, chi tiết đặt hàng, kho và hierarchy dự án.\",\n  \"from_sql\": \"dw.dim_purchase_order po LEFT JOIN dw.fact_purchase_order_detail pod ON pod.po_id = po.po_id LEFT JOIN dw.dim_order_employee oe ON oe.order_employee_id = po.order_employee_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = pod.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id\",\n  \"time_dimension\": \"po_confirmed_date\",\n  \"dimensions\": [\n    {\n      \"name\": \"po_id\",\n      \"expression\": \"po.po_id\"\n    },\n    {\n      \"name\": \"po_detail_id\",\n      \"expression\": \"pod.po_detail_id\"\n    },\n    {\n      \"name\": \"po_created_date\",\n      \"expression\": \"po.po_created_date\"\n    },\n    {\n      \"name\": \"po_confirmed_date\",\n      \"expression\": \"po.po_confirmed_date\"\n    },\n    {\n      \"name\": \"po_status\",\n      \"expression\": \"po.status\"\n    },\n    {\n      \"name\": \"ordering_company\",\n      \"expression\": \"po.ordering_company\"\n    },\n    {\n      \"name\": \"order_employee\",\n      \"expression\": \"oe.employee_name\"\n    },\n    {\n      \"name\": \"team\",\n      \"expression\": \"oe.team\"\n    },\n    {\n      \"name\": \"repository_id\",\n      \"expression\": \"repo.repository_id\"\n    },\n    {\n      \"name\": \"repository_name\",\n      \"expression\": \"repo.repository_name\"\n    },\n    {\n      \"name\": \"sub_project_name\",\n      \"expression\": \"sp.sub_project_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"po_count\",\n      \"expression\": \"COUNT(DISTINCT po.po_id)\"\n    },\n    {\n      \"name\": \"po_detail_count\",\n      \"expression\": \"COUNT(DISTINCT pod.po_detail_id)\"\n    },\n    {\n      \"name\": \"ordered_quantity\",\n      \"expression\": \"SUM(pod.qty_order)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "cd1cfc6968406ddd",
+      "source": "semantic/warehouse_model.json",
+      "title": "Resource_Cost",
+      "content": "{\n  \"name\": \"Resource_Cost\",\n  \"description_vi\": \"Chi phí tài nguyên theo kỳ và hierarchy dự án.\",\n  \"from_sql\": \"dw.fact_purchase_cost cost LEFT JOIN dw.dim_resource r ON r.resource_id = cost.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = r.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = COALESCE(r.project_id, sp.project_id)\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"date_trunc('month', cost.incurred_datetime)::date\"\n    },\n    {\n      \"name\": \"incurred_datetime\",\n      \"expression\": \"cost.incurred_datetime\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"r.resource_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"r.resource_name\"\n    },\n    {\n      \"name\": \"repository_name\",\n      \"expression\": \"repo.repository_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"total_cost\",\n      \"expression\": \"ROUND(SUM(cost.total_cost), 2)\"\n    },\n    {\n      \"name\": \"additional_cost\",\n      \"expression\": \"ROUND(SUM(cost.additional_cost), 2)\"\n    },\n    {\n      \"name\": \"combined_cost\",\n      \"expression\": \"ROUND(SUM(COALESCE(cost.total_cost, 0) + COALESCE(cost.additional_cost, 0)), 2)\"\n    },\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT cost.resource_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "9c4d0ab51172e02d",
+      "source": "semantic/warehouse_model.json",
+      "title": "Distro_Performance",
+      "content": "{\n  \"name\": \"Distro_Performance\",\n  \"description_vi\": \"Doanh thu, stream và view Distro theo ISRC, nền tảng, nghệ sĩ và tháng.\",\n  \"from_sql\": \"(SELECT COALESCE(dr.metric_month, ds.metric_month) AS metric_month, COALESCE(dr.platform, ds.platform) AS platform, COALESCE(dr.isrc, ds.isrc) AS isrc, COALESCE(dr.artist, ds.artist) AS artist, dr.revenue, dr.exchange_rate, ds.streams, ds.views FROM (SELECT date_trunc('month', revenue_month)::date AS metric_month, platform, isrc, artist, SUM(revenue_amount) AS revenue, AVG(exchange_rate) AS exchange_rate FROM dw.fact_revenue_distro GROUP BY date_trunc('month', revenue_month)::date, platform, isrc, artist) dr FULL OUTER JOIN (SELECT date_trunc('month', recorded_date)::date AS metric_month, platform, isrc, artist, SUM(stream_count) AS streams, SUM(view_count) AS views FROM dw.fact_view_stream_distro GROUP BY date_trunc('month', recorded_date)::date, platform, isrc, artist) ds ON ds.metric_month = dr.metric_month AND ds.platform = dr.platform AND ds.isrc = dr.isrc AND ds.artist = dr.artist) distro LEFT JOIN (SELECT isrc, MIN(dh_stock_id) AS resource_id, COUNT(DISTINCT dh_stock_id) AS mapping_count FROM dw.dim_isrc GROUP BY isrc) di ON di.isrc = distro.isrc\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"distro.metric_month\"\n    },\n    {\n      \"name\": \"platform\",\n      \"expression\": \"distro.platform\"\n    },\n    {\n      \"name\": \"isrc\",\n      \"expression\": \"distro.isrc\"\n    },\n    {\n      \"name\": \"artist\",\n      \"expression\": \"distro.artist\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"di.resource_id\"\n    },\n    {\n      \"name\": \"resource_mapping_count\",\n      \"expression\": \"di.mapping_count\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"revenue\",\n      \"expression\": \"ROUND(SUM(COALESCE(distro.revenue, 0)), 2)\"\n    },\n    {\n      \"name\": \"streams\",\n      \"expression\": \"SUM(COALESCE(distro.streams, 0))\"\n    },\n    {\n      \"name\": \"views\",\n      \"expression\": \"SUM(COALESCE(distro.views, 0))\"\n    },\n    {\n      \"name\": \"exchange_rate_avg\",\n      \"expression\": \"ROUND(AVG(distro.exchange_rate), 4)\"\n    },\n    {\n      \"name\": \"isrc_count\",\n      \"expression\": \"COUNT(DISTINCT distro.isrc)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "518bfecea8e9c67c",
+      "source": "semantic/warehouse_model.json",
+      "title": "Resource_Revenue",
+      "content": "{\n  \"name\": \"Resource_Revenue\",\n  \"description_vi\": \"Doanh thu và view đã quy về resource trong Fact_Revenue_By_Resources.\",\n  \"from_sql\": \"dw.fact_revenue_by_resources rr LEFT JOIN dw.dim_resource r ON r.resource_id = rr.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = r.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = COALESCE(r.project_id, sp.project_id) LEFT JOIN dw.dim_video v ON v.video_id = rr.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"date_trunc('month', rr.recorded_date)::date\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"r.resource_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"r.resource_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    },\n    {\n      \"name\": \"video_id\",\n      \"expression\": \"v.video_id\"\n    },\n    {\n      \"name\": \"video_name\",\n      \"expression\": \"v.video_name\"\n    },\n    {\n      \"name\": \"channel_id\",\n      \"expression\": \"c.channel_id\"\n    },\n    {\n      \"name\": \"channel_name\",\n      \"expression\": \"c.channel_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"revenue\",\n      \"expression\": \"ROUND(SUM(rr.revenue_amount), 2)\"\n    },\n    {\n      \"name\": \"views\",\n      \"expression\": \"SUM(rr.view)\"\n    },\n    {\n      \"name\": \"rpm\",\n      \"expression\": \"ROUND(1000.0 * SUM(rr.revenue_amount) / NULLIF(SUM(rr.view), 0), 4)\"\n    },\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT rr.resource_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "3b6aa1b39fb63fd4",
+      "source": "semantic/warehouse_model.json",
+      "title": "Resource_Video_Lineage",
+      "content": "{\n  \"name\": \"Resource_Video_Lineage\",\n  \"description_vi\": \"Join path Dim–Fact từ DH Stock qua editing đến video, channel và project.\",\n  \"from_sql\": \"dw.dim_stock s LEFT JOIN dw.fact_editing e ON e.dh_stock_id = s.dh_stock_id LEFT JOIN dw.bridge_editing_vid b ON b.editing_code = e.editing_code LEFT JOIN dw.dim_video v ON v.video_id = b.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id LEFT JOIN dw.dim_project p ON p.project_id = c.project_id\",\n  \"time_dimension\": \"published_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"s.dh_stock_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"s.name\"\n    },\n    {\n      \"name\": \"isrc\",\n      \"expression\": \"s.isrc\"\n    },\n    {\n      \"name\": \"editing_code\",\n      \"expression\": \"e.editing_code\"\n    },\n    {\n      \"name\": \"position\",\n      \"expression\": \"e.position\"\n    },\n    {\n      \"name\": \"duration\",\n      \"expression\": \"e.duration\"\n    },\n    {\n      \"name\": \"video_id\",\n      \"expression\": \"v.video_id\"\n    },\n    {\n      \"name\": \"video_name\",\n      \"expression\": \"v.video_name\"\n    },\n    {\n      \"name\": \"video_url\",\n      \"expression\": \"v.video_url\"\n    },\n    {\n      \"name\": \"published_date\",\n      \"expression\": \"v.published_date\"\n    },\n    {\n      \"name\": \"published_month\",\n      \"expression\": \"date_trunc('month', v.published_date)::date\"\n    },\n    {\n      \"name\": \"channel_id\",\n      \"expression\": \"c.channel_id\"\n    },\n    {\n      \"name\": \"channel_name\",\n      \"expression\": \"c.channel_name\"\n    },\n    {\n      \"name\": \"channel_link\",\n      \"expression\": \"c.link\"\n    },\n    {\n      \"name\": \"network\",\n      \"expression\": \"c.network\"\n    },\n    {\n      \"name\": \"company\",\n      \"expression\": \"COALESCE(c.company_name, c.company)\"\n    },\n    {\n      \"name\": \"employee\",\n      \"expression\": \"c.employee_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT s.dh_stock_id)\"\n    },\n    {\n      \"name\": \"video_count\",\n      \"expression\": \"COUNT(DISTINCT v.video_id)\"\n    },\n    {\n      \"name\": \"channel_count\",\n      \"expression\": \"COUNT(DISTINCT c.channel_id)\"\n    },\n    {\n      \"name\": \"editing_count\",\n      \"expression\": \"COUNT(DISTINCT e.editing_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "0364182aaa93171a",
+      "source": "semantic/warehouse_model.json",
+      "title": "Distribution_SLA",
+      "content": "{\n  \"name\": \"Distribution_SLA\",\n  \"description_vi\": \"SLA chi tiết từ ngày xác nhận PO đến ngày phân phối tài nguyên.\",\n  \"from_sql\": \"dw.fact_distribution d LEFT JOIN dw.dim_resources res ON res.dh_stock_id = d.dh_stock_id LEFT JOIN dw.fact_purchase_order_detail pod ON pod.po_detail_id = res.po_detail_id LEFT JOIN dw.dim_purchase_order po ON po.po_id = pod.po_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id\",\n  \"time_dimension\": \"distribution_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"d.dh_stock_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"res.resource_name\"\n    },\n    {\n      \"name\": \"distribution_date\",\n      \"expression\": \"d.distribution_date\"\n    },\n    {\n      \"name\": \"distribution_month\",\n      \"expression\": \"date_trunc('month', d.distribution_date)::date\"\n    },\n    {\n      \"name\": \"po_id\",\n      \"expression\": \"po.po_id\"\n    },\n    {\n      \"name\": \"po_confirmed_date\",\n      \"expression\": \"po.po_confirmed_date\"\n    },\n    {\n      \"name\": \"team\",\n      \"expression\": \"trim(d.team)\"\n    },\n    {\n      \"name\": \"repository_name\",\n      \"expression\": \"repo.repository_name\"\n    },\n    {\n      \"name\": \"sub_project_name\",\n      \"expression\": \"sp.sub_project_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT d.dh_stock_id)\"\n    },\n    {\n      \"name\": \"distribution_events\",\n      \"expression\": \"COUNT(DISTINCT d.distribution_id)\"\n    },\n    {\n      \"name\": \"avg_distribution_sla_days\",\n      \"expression\": \"ROUND(AVG((d.distribution_date - po.po_confirmed_date)::numeric) FILTER (WHERE po.po_confirmed_date IS NOT NULL AND d.distribution_date >= po.po_confirmed_date), 2)\"\n    },\n    {\n      \"name\": \"max_distribution_sla_days\",\n      \"expression\": \"MAX(d.distribution_date - po.po_confirmed_date) FILTER (WHERE po.po_confirmed_date IS NOT NULL AND d.distribution_date >= po.po_confirmed_date)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "98092790e1a13327",
+      "source": "semantic/warehouse_model.json",
+      "title": "Cross_Source_Revenue",
+      "content": "{\n  \"name\": \"Cross_Source_Revenue\",\n  \"description_vi\": \"Doanh thu YouTube đã quy về resource và doanh thu Distro đã map ISRC, pre-aggregate riêng trước khi join.\",\n  \"from_sql\": \"(SELECT COALESCE(yt.metric_month, ds.metric_month) AS metric_month, COALESCE(yt.resource_id, ds.resource_id) AS resource_id, yt.youtube_revenue, ds.distro_revenue FROM (SELECT date_trunc('month', rr.recorded_date)::date AS metric_month, COALESCE(res.dh_stock_id, rr.resource_id) AS resource_id, SUM(rr.revenue_amount) AS youtube_revenue FROM dw.fact_revenue_by_resources rr LEFT JOIN dw.dim_resource r ON r.resource_id = rr.resource_id LEFT JOIN dw.dim_resources res ON res.production_plan_detail_id = r.production_plan_detail_id GROUP BY 1, 2) yt FULL OUTER JOIN (SELECT date_trunc('month', dr.revenue_month)::date AS metric_month, di.dh_stock_id AS resource_id, SUM(dr.revenue_amount) AS distro_revenue FROM dw.fact_revenue_distro dr LEFT JOIN dw.dim_isrc di ON di.isrc = dr.isrc GROUP BY 1, 2) ds ON ds.metric_month = yt.metric_month AND ds.resource_id = yt.resource_id) csr LEFT JOIN dw.dim_resources res ON res.dh_stock_id = csr.resource_id LEFT JOIN (SELECT DISTINCT dh_stock_id FROM dw.dim_purchased_resource) pr ON pr.dh_stock_id = csr.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id\",\n  \"time_dimension\": \"metric_month\",\n  \"dimensions\": [\n    {\n      \"name\": \"metric_month\",\n      \"expression\": \"csr.metric_month\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"csr.resource_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"res.resource_name\"\n    },\n    {\n      \"name\": \"resource_type\",\n      \"expression\": \"CASE WHEN pr.dh_stock_id IS NOT NULL THEN 'Thu mua' ELSE 'Sản xuất' END\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"youtube_revenue\",\n      \"expression\": \"ROUND(SUM(COALESCE(csr.youtube_revenue, 0)), 2)\"\n    },\n    {\n      \"name\": \"distro_revenue\",\n      \"expression\": \"ROUND(SUM(COALESCE(csr.distro_revenue, 0)), 2)\"\n    },\n    {\n      \"name\": \"total_revenue\",\n      \"expression\": \"ROUND(SUM(COALESCE(csr.youtube_revenue, 0) + COALESCE(csr.distro_revenue, 0)), 2)\"\n    },\n    {\n      \"name\": \"resource_count\",\n      \"expression\": \"COUNT(DISTINCT csr.resource_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    },
+    {
+      "id": "a8f9a43a0f76f9b7",
+      "source": "semantic/warehouse_model.json",
+      "title": "Music_Evaluation",
+      "content": "{\n  \"name\": \"Music_Evaluation\",\n  \"description_vi\": \"Điểm đánh giá nội bộ/marketing và reviewer theo tài nguyên.\",\n  \"from_sql\": \"dw.fact_music_evaluation me LEFT JOIN dw.fact_evaluation_assignment ea ON ea.music_evaluation_id = me.music_evaluation_id LEFT JOIN dw.dim_resource r ON r.resource_id = me.resource_id LEFT JOIN dw.dim_project p ON p.project_id = r.project_id\",\n  \"time_dimension\": \"review_date\",\n  \"dimensions\": [\n    {\n      \"name\": \"review_date\",\n      \"expression\": \"me.review_date\"\n    },\n    {\n      \"name\": \"evaluation_id\",\n      \"expression\": \"me.music_evaluation_id\"\n    },\n    {\n      \"name\": \"evaluation_status\",\n      \"expression\": \"me.status\"\n    },\n    {\n      \"name\": \"resource_id\",\n      \"expression\": \"r.resource_id\"\n    },\n    {\n      \"name\": \"resource_name\",\n      \"expression\": \"r.resource_name\"\n    },\n    {\n      \"name\": \"project_name\",\n      \"expression\": \"p.project_name\"\n    },\n    {\n      \"name\": \"reviewer_id\",\n      \"expression\": \"ea.reviewer_id\"\n    },\n    {\n      \"name\": \"reviewer_name\",\n      \"expression\": \"ea.reviewer_name\"\n    }\n  ],\n  \"metrics\": [\n    {\n      \"name\": \"internal_score_avg\",\n      \"expression\": \"ROUND(AVG(me.internal_score), 2)\"\n    },\n    {\n      \"name\": \"marketing_score_avg\",\n      \"expression\": \"ROUND(AVG(me.marketing_score), 2)\"\n    },\n    {\n      \"name\": \"reviewer_score_avg\",\n      \"expression\": \"ROUND(AVG(ea.score), 2)\"\n    },\n    {\n      \"name\": \"evaluation_count\",\n      \"expression\": \"COUNT(DISTINCT me.music_evaluation_id)\"\n    }\n  ]\n}",
+      "kind": "warehouse_dataset",
+      "metadata": {
+        "status": null
+      }
+    }
+  ]
+}

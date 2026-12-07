@@ -1,0 +1,134 @@
+{
+  "version": "2.0.0",
+  "generated_from": "Data_Dictionary_RAG_Working_Copy.xlsx",
+  "business_confirmation": "The supplied business documents are treated as confirmed.",
+  "kpis": [
+    {
+      "code": "distributed_resources",
+      "name_vi": "Số tài nguyên được phân phối",
+      "definition_vi": "Số tài nguyên DH Stock được phân phối cho một team trong kỳ báo cáo.",
+      "formula_sql": "SUM(distributed_resources)",
+      "unit": "resource",
+      "source_mart": "mart.mart_team_usage",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "usage_resources",
+      "name_vi": "Số tài nguyên đã sử dụng",
+      "definition_vi": "Số tài nguyên xuất hiện trong biên tập của video đã phát hành.",
+      "formula_sql": "SUM(usage_resources)",
+      "unit": "resource",
+      "source_mart": "mart.mart_team_usage",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "usage_rate_pct",
+      "name_vi": "Tỷ lệ sử dụng tài nguyên",
+      "definition_vi": "Tỷ lệ tài nguyên đã sử dụng trên số tài nguyên được phân phối.",
+      "formula_sql": "100.0 * SUM(usage_resources) / NULLIF(SUM(distributed_resources), 0)",
+      "unit": "%",
+      "source_mart": "mart.mart_team_usage",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "views",
+      "name_vi": "Lượt xem",
+      "definition_vi": "Tổng lượt xem trong phạm vi lọc.",
+      "formula_sql": "SUM(view)",
+      "unit": "view",
+      "source_mart": ["mart.mart_team_usage", "mart.mart_resource_channel"],
+      "status": "business_confirmed"
+    },
+    {
+      "code": "revenue",
+      "name_vi": "Doanh thu",
+      "definition_vi": "Tổng doanh thu trong phạm vi lọc và kỳ báo cáo.",
+      "formula_sql": "SUM(revenue)",
+      "unit": "USD",
+      "source_mart": ["mart.mart_team_usage", "mart.mart_resource_channel"],
+      "status": "business_confirmed"
+    },
+    {
+      "code": "growth_view_pct",
+      "name_vi": "Tăng trưởng lượt xem theo tháng",
+      "definition_vi": "Phần trăm thay đổi lượt xem của tháng hiện tại so với tháng liền trước.",
+      "formula_sql": "100.0 * (view_current - view_previous) / NULLIF(view_previous, 0)",
+      "unit": "%",
+      "source_mart": ["mart.mart_team_usage", "mart.mart_resource_channel"],
+      "status": "business_confirmed"
+    },
+    {
+      "code": "growth_revenue_pct",
+      "name_vi": "Tăng trưởng doanh thu theo tháng",
+      "definition_vi": "Phần trăm thay đổi doanh thu của tháng hiện tại so với tháng liền trước.",
+      "formula_sql": "100.0 * (revenue_current - revenue_previous) / NULLIF(revenue_previous, 0)",
+      "unit": "%",
+      "source_mart": ["mart.mart_team_usage", "mart.mart_resource_channel"],
+      "status": "business_confirmed"
+    },
+    {
+      "code": "acceptance_score_avg",
+      "name_vi": "Điểm nghiệm thu trung bình",
+      "definition_vi": "Điểm nghiệm thu trung bình của tài nguyên trong phạm vi lọc.",
+      "formula_sql": "AVG(acceptance_score)",
+      "unit": "point",
+      "source_mart": "mart.mart_resource_channel",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "channel_use",
+      "name_vi": "Số kênh sử dụng tài nguyên",
+      "definition_vi": "Số kênh khác nhau có video sử dụng tài nguyên.",
+      "formula_sql": "MAX(channel_use) at resource grain",
+      "unit": "channel",
+      "source_mart": "mart.mart_resource_channel",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "video_use",
+      "name_vi": "Số video sử dụng tài nguyên",
+      "definition_vi": "Số video khác nhau sử dụng tài nguyên.",
+      "formula_sql": "MAX(video_use) at resource grain",
+      "unit": "video",
+      "source_mart": "mart.mart_resource_channel",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "number_resources",
+      "name_vi": "Số lượng tài nguyên",
+      "definition_vi": "Số tài nguyên thuộc phạm vi kho, dự án và dự án con.",
+      "formula_sql": "SUM(number_resources)",
+      "unit": "resource",
+      "source_mart": "mart.mart_avg_sla_ord_disribution",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "avg_distribution_sla_days",
+      "name_vi": "SLA phân phối trung bình",
+      "definition_vi": "Số ngày trung bình từ ngày xác nhận PO đến ngày phân phối tài nguyên.",
+      "formula_sql": "SUM(sla_ord_distribution * number_resources) / NULLIF(SUM(number_resources), 0)",
+      "unit": "day",
+      "source_mart": "mart.mart_avg_sla_ord_disribution",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "rpm",
+      "name_vi": "Doanh thu trên một nghìn lượt xem",
+      "definition_vi": "Doanh thu tạo ra trên mỗi 1.000 lượt xem.",
+      "formula_sql": "1000.0 * SUM(revenue) / NULLIF(SUM(view), 0)",
+      "unit": "USD/1,000 views",
+      "source_mart": "mart.mart_resource_channel",
+      "status": "business_confirmed"
+    },
+    {
+      "code": "roi_pct",
+      "name_vi": "ROI",
+      "definition_vi": "Tỷ suất lợi nhuận trên chi phí đầu tư.",
+      "formula_sql": "100.0 * (revenue - cost) / NULLIF(cost, 0)",
+      "unit": "%",
+      "source_mart": null,
+      "status": "definition_only",
+      "caveat": "Bốn Mart hiện tại chưa có cost cùng grain nên chỉ trả định nghĩa, không trả số ROI."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+psycopg[binary]>=3.2,<4
+pydantic>=2.10,<3
+openai>=1.100,<3
+# This implementation uses the v1 FastMCP API; keep the official v1 compatibility bound.
+mcp>=1.28,<2
+streamlit>=1.47,<2
+httpx>=0.28,<1
+pandas>=2.2,<3
+plotly>=6,<7
+openpyxl>=3.1,<4

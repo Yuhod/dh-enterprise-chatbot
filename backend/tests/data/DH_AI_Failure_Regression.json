@@ -1,0 +1,141 @@
+[
+  {
+    "id": "V6-R01",
+    "question": "ROI được định nghĩa như thế nào?",
+    "expected_tool": "search_business_knowledge"
+  },
+  {
+    "id": "V6-R02",
+    "question": "Các kho thuộc từng dự án con của Classical.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Project_Hierarchy",
+    "required_dimensions": ["project_name", "sub_project_name", "repository_name"]
+  },
+  {
+    "id": "V6-R03",
+    "question": "Tài nguyên có doanh thu giảm trên 20% tháng 8/2026.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Mart_Resource_Channel",
+    "required_dimensions": ["resource_id", "resource_name"],
+    "required_metrics": ["growth_revenue_pct"]
+  },
+  {
+    "id": "V6-R04",
+    "question": "Tỷ lệ sử dụng toàn công ty quý 3/2026.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Distribution_Usage",
+    "required_metrics": ["usage_rate_pct"]
+  },
+  {
+    "id": "V6-R05",
+    "question": "Số lượng tài nguyên khác nhau được sử dụng trên mỗi video.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Resource_Video_Lineage",
+    "required_dimensions": ["video_id", "video_name"],
+    "required_metrics": ["resource_count"]
+  },
+  {
+    "id": "V6-R06",
+    "question": "3 team có tỷ lệ sử dụng thấp nhất tháng 8/2026.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Distribution_Usage",
+    "required_dimensions": ["team"],
+    "required_metrics": ["usage_rate_pct"],
+    "expected_order": {"field": "usage_rate_pct", "direction": "asc"},
+    "expected_limit": 3
+  },
+  {
+    "id": "V6-R07",
+    "question": "Tài nguyên tăng trưởng doanh thu cao nhất tháng 8/2026.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Mart_Resource_Channel",
+    "required_dimensions": ["resource_id", "resource_name"],
+    "required_metrics": ["growth_revenue_pct"],
+    "expected_order": {"field": "growth_revenue_pct", "direction": "desc"}
+  },
+  {
+    "id": "V6-R08",
+    "question": "Top 10 tài nguyên đóng góp bao nhiêu % doanh thu Deep House năm 2026?",
+    "expected_tool": "query_advanced_analytics"
+  },
+  {
+    "id": "V6-R09",
+    "question": "Từ DH00040 truy ra video và kênh đang sử dụng tài nguyên.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Resource_Video_Lineage",
+    "required_dimensions": ["resource_id", "resource_name", "video_id", "video_name", "channel_id", "channel_name"]
+  },
+  {
+    "id": "V6-R10",
+    "question": "Những video nào dùng chung ít nhất 3 tài nguyên?",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Resource_Video_Lineage",
+    "required_dimensions": ["video_id", "video_name"],
+    "required_metrics": ["resource_count"]
+  },
+  {
+    "id": "V6-R11",
+    "question": "Cho tôi hiệu quả tháng này.",
+    "expected_tool": "none",
+    "clarification_required": true
+  },
+  {
+    "id": "V6-R12",
+    "question": "So sánh doanh thu tài nguyên Thu mua và Sản xuất trong quý 3/2026.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Cross_Source_Revenue",
+    "required_dimensions": ["resource_type"],
+    "required_metrics": ["total_revenue"]
+  },
+  {
+    "id": "V6-R13",
+    "question": "Team nào doanh thu tăng nhưng lượt xem giảm tháng 8/2026?",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Mart_Team_Usage",
+    "required_dimensions": ["team"],
+    "required_metrics": ["growth_revenue_pct", "growth_view_pct"]
+  },
+  {
+    "id": "V6-R14",
+    "question": "Vẽ xu hướng doanh thu và lượt xem Deep House trong 6 tháng gần nhất.",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Mart_Resource_Channel",
+    "required_dimensions": ["metric_month"],
+    "required_metrics": ["revenue", "views"],
+    "expected_chart_axis": "dual"
+  },
+  {
+    "id": "V6-R15",
+    "question": "SLA phân phối trung bình hiện tại theo dự án là bao nhiêu ngày?",
+    "expected_tool": "execute_query_plan",
+    "expected_source": "Distribution_SLA",
+    "required_dimensions": ["project_name"],
+    "required_metrics": ["avg_distribution_sla_days"]
+  },
+  {
+    "id": "V6-F01-1",
+    "flow": "context",
+    "question": "Doanh thu và lượt xem Deep House tháng 8/2026.",
+    "expected_tool": "execute_query_plan"
+  },
+  {
+    "id": "V6-F01-2",
+    "flow": "context",
+    "question": "Còn tháng 7/2026 thì sao?",
+    "expected_tool": "execute_query_plan",
+    "required_metrics": ["revenue", "views"]
+  },
+  {
+    "id": "V6-F01-3",
+    "flow": "context",
+    "question": "Thêm RPM vào.",
+    "expected_tool": "execute_query_plan",
+    "required_metrics": ["revenue", "views", "rpm"]
+  },
+  {
+    "id": "V6-F01-4",
+    "flow": "context",
+    "question": "Đổi sang Classical.",
+    "expected_tool": "execute_query_plan"
+  }
+]

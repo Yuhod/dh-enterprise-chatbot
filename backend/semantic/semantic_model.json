@@ -1,0 +1,108 @@
+{
+  "version": "2.0.0",
+  "default_timezone": "Asia/Ho_Chi_Minh",
+  "query_policy": {
+    "read_only": true,
+    "max_rows": 100,
+    "timeout_ms": 10000,
+    "allowed_operations": ["select", "filter", "group_by", "having", "order_by", "top_n", "period_compare", "last_n_months"],
+    "blocked_operations": ["insert", "update", "delete", "merge", "drop", "alter", "truncate", "grant", "revoke"]
+  },
+  "marts": [
+    {
+      "name": "Mart_Team_Usage",
+      "physical_object": "mart.mart_team_usage",
+      "status": "business_confirmed",
+      "description_vi": "Tổng hợp mức phân phối, sử dụng, lượt xem và doanh thu theo team và tháng.",
+      "grain": ["team_usage", "metric_month"],
+      "dimensions": [
+        {"name": "team", "column": "team_usage", "type": "string", "synonyms": ["nhóm", "đội"]},
+        {"name": "department", "column": "department", "type": "string", "technical_extension": true},
+        {"name": "metric_month", "column": "metric_month", "type": "date", "technical_extension": true}
+      ],
+      "filter_fields": [],
+      "metrics": [
+        {"name": "distributed_resources", "expression": "SUM(distributed_resources)"},
+        {"name": "usage_resources", "expression": "SUM(usage_resources)"},
+        {"name": "usage_rate_pct", "expression": "ROUND(100.0 * SUM(usage_resources) / NULLIF(SUM(distributed_resources), 0), 2)"},
+        {"name": "views", "expression": "SUM(view)"},
+        {"name": "revenue", "expression": "ROUND(SUM(revenue), 2)"},
+        {"name": "growth_view_pct", "expression": "ROUND(AVG(growth_view), 2)"},
+        {"name": "growth_revenue_pct", "expression": "ROUND(AVG(growth_revenue), 2)"},
+        {"name": "revenue_per_used_resource", "expression": "ROUND(SUM(revenue) / NULLIF(SUM(usage_resources), 0), 2)"}
+      ]
+    },
+    {
+      "name": "Mart_Resource_Channel",
+      "physical_object": "mart.mart_resource_channel",
+      "status": "business_confirmed",
+      "description_vi": "Hiệu quả, mức sử dụng và tăng trưởng của tài nguyên theo dự án và tháng.",
+      "grain": ["resource_id", "metric_month"],
+      "dimensions": [
+        {"name": "resource_id", "column": "resource_id", "type": "string", "synonyms": ["dh stock id", "mã tài nguyên"]},
+        {"name": "resource_name", "column": "resource_name", "type": "string"},
+        {"name": "project", "column": "project", "type": "string"},
+        {"name": "sub_project", "column": "sub_project", "type": "string"},
+        {"name": "resource_type", "column": "resource_type", "type": "string"},
+        {"name": "metric_month", "column": "metric_month", "type": "date", "technical_extension": true}
+      ],
+      "filter_fields": [],
+      "metrics": [
+        {"name": "views", "expression": "SUM(view)"},
+        {"name": "revenue", "expression": "ROUND(SUM(revenue), 2)"},
+        {"name": "acceptance_score_avg", "expression": "ROUND(AVG(acceptance_score), 2)"},
+        {"name": "growth_view_pct", "expression": "ROUND(AVG(growth_view), 2)"},
+        {"name": "growth_revenue_pct", "expression": "ROUND(AVG(growth_revenue), 2)"},
+        {"name": "channel_use", "expression": "MAX(channel_use)"},
+        {"name": "video_use", "expression": "MAX(video_use)"},
+        {"name": "rpm", "expression": "ROUND(1000.0 * SUM(revenue) / NULLIF(SUM(view), 0), 4)"}
+      ]
+    },
+    {
+      "name": "Mart_Avg_SLA_Ord_Disribution",
+      "physical_object": "mart.mart_avg_sla_ord_disribution",
+      "status": "business_confirmed",
+      "description_vi": "Số lượng tài nguyên và SLA trung bình từ khi xác nhận đơn hàng đến phân phối.",
+      "grain": ["repository", "sub_project", "project", "snapshot_date"],
+      "dimensions": [
+        {"name": "repository", "column": "repository", "type": "string"},
+        {"name": "sub_project", "column": "sub_project", "type": "string"},
+        {"name": "project", "column": "project", "type": "string"},
+        {"name": "snapshot_date", "column": "snapshot_date", "type": "date", "technical_extension": true}
+      ],
+      "filter_fields": [],
+      "metrics": [
+        {"name": "number_resources", "expression": "SUM(number_resources)"},
+        {"name": "avg_distribution_sla_days", "expression": "ROUND(SUM(sla_ord_distribution * number_resources) / NULLIF(SUM(number_resources), 0), 2)"}
+      ]
+    },
+    {
+      "name": "Mart_Resources_Video_Channel",
+      "physical_object": "mart.mart_resources_video_channel",
+      "status": "business_confirmed",
+      "description_vi": "Ánh xạ tài nguyên với video, kênh, network, công ty và nhân sự quản lý.",
+      "grain": ["resource_id", "video_id", "channel_id"],
+      "dimensions": [
+        {"name": "resource_id", "column": "resource_id", "type": "string"},
+        {"name": "video_id", "column": "video_id", "type": "string", "technical_extension": true},
+        {"name": "channel_id", "column": "channel_id", "type": "string", "technical_extension": true},
+        {"name": "link_video", "column": "link_video", "type": "string"},
+        {"name": "link_channel", "column": "link_channel", "type": "string"},
+        {"name": "position", "column": "position", "type": "integer"},
+        {"name": "network", "column": "network", "type": "string"},
+        {"name": "company", "column": "company", "type": "string"},
+        {"name": "department", "column": "department", "type": "string"},
+        {"name": "employee", "column": "employee", "type": "string"}
+      ],
+      "filter_fields": [],
+      "metrics": [
+        {"name": "resource_count", "expression": "COUNT(DISTINCT resource_id)"},
+        {"name": "video_count", "expression": "COUNT(DISTINCT video_id)"},
+        {"name": "channel_count", "expression": "COUNT(DISTINCT channel_id)"},
+        {"name": "employee_count", "expression": "COUNT(DISTINCT employee)"},
+        {"name": "network_count", "expression": "COUNT(DISTINCT network)"},
+        {"name": "company_count", "expression": "COUNT(DISTINCT company)"}
+      ]
+    }
+  ]
+}

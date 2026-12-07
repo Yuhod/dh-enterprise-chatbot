@@ -1,0 +1,318 @@
+{
+  "version": "1.0.0",
+  "query_policy": {
+    "read_only": true,
+    "max_rows": 100,
+    "allowed_filter_operators": ["eq", "ne", "gte", "lte", "gt", "lt", "contains"]
+  },
+  "datasets": [
+    {
+      "name": "Project_Hierarchy",
+      "description_vi": "Danh mục dự án, dự án con và kho.",
+      "from_sql": "dw.dim_project p LEFT JOIN dw.dim_sub_project sp ON sp.project_id = p.project_id LEFT JOIN dw.dim_repository r ON r.sub_project_id = sp.sub_project_id",
+      "dimensions": [
+        {"name": "project_id", "expression": "p.project_id"},
+        {"name": "project_name", "expression": "p.project_name"},
+        {"name": "project_status", "expression": "p.status"},
+        {"name": "project_note", "expression": "p.note"},
+        {"name": "sub_project_id", "expression": "sp.sub_project_id"},
+        {"name": "sub_project_name", "expression": "sp.sub_project_name"},
+        {"name": "repository_id", "expression": "r.repository_id"},
+        {"name": "repository_name", "expression": "r.repository_name"}
+      ],
+      "metrics": [
+        {"name": "project_count", "expression": "COUNT(DISTINCT p.project_id)"},
+        {"name": "sub_project_count", "expression": "COUNT(DISTINCT sp.sub_project_id)"},
+        {"name": "repository_count", "expression": "COUNT(DISTINCT r.repository_id)"}
+      ]
+    },
+    {
+      "name": "Resource_Catalog",
+      "description_vi": "Tài nguyên và hierarchy dự án/kho, gồm trạng thái và thông tin nghiệm thu.",
+      "from_sql": "dw.dim_resources res LEFT JOIN (SELECT DISTINCT dh_stock_id FROM dw.dim_purchased_resource) pr ON pr.dh_stock_id = res.dh_stock_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id",
+      "time_dimension": "acceptance_date",
+      "dimensions": [
+        {"name": "resource_id", "expression": "res.dh_stock_id"},
+        {"name": "resource_name", "expression": "res.resource_name"},
+        {"name": "resource_status", "expression": "res.status"},
+        {"name": "resource_type", "expression": "CASE WHEN pr.dh_stock_id IS NOT NULL THEN 'Thu mua' ELSE 'Sản xuất' END"},
+        {"name": "repository_id", "expression": "repo.repository_id"},
+        {"name": "repository_name", "expression": "repo.repository_name"},
+        {"name": "sub_project_id", "expression": "sp.sub_project_id"},
+        {"name": "sub_project_name", "expression": "sp.sub_project_name"},
+        {"name": "project_id", "expression": "p.project_id"},
+        {"name": "project_name", "expression": "p.project_name"},
+        {"name": "acceptance_date", "expression": "res.acceptance_date"},
+        {"name": "production_plan_detail_id", "expression": "res.production_plan_detail_id"},
+        {"name": "po_detail_id", "expression": "res.po_detail_id"}
+      ],
+      "metrics": [
+        {"name": "resource_count", "expression": "COUNT(DISTINCT res.dh_stock_id)"},
+        {"name": "acceptance_score_avg", "expression": "ROUND(AVG(res.acceptance_score), 2)"},
+        {"name": "acceptance_cost_total", "expression": "ROUND(SUM(res.acceptance_cost), 2)"}
+      ]
+    },
+    {
+      "name": "Youtube_Performance",
+      "description_vi": "Doanh thu và lượt xem YouTube đã pre-aggregate theo video-tháng để tránh Fact-to-Fact fanout.",
+      "from_sql": "(SELECT COALESCE(rv.video_id, vw.video_id) AS video_id, COALESCE(rv.metric_month, vw.metric_month) AS metric_month, rv.revenue, vw.views FROM (SELECT video_id, date_trunc('month', revenue_date)::date AS metric_month, SUM(revenue_amount) AS revenue FROM dw.fact_revenue_yt GROUP BY video_id, date_trunc('month', revenue_date)::date) rv FULL OUTER JOIN (SELECT video_id, date_trunc('month', recorded_date)::date AS metric_month, SUM(view_count) AS views FROM dw.fact_view_yt GROUP BY video_id, date_trunc('month', recorded_date)::date) vw ON vw.video_id = rv.video_id AND vw.metric_month = rv.metric_month) yt LEFT JOIN dw.dim_video v ON v.video_id = yt.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id LEFT JOIN dw.dim_project p ON p.project_id = c.project_id",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "yt.metric_month"},
+        {"name": "video_id", "expression": "v.video_id"},
+        {"name": "video_name", "expression": "v.video_name"},
+        {"name": "video_url", "expression": "v.video_url"},
+        {"name": "published_date", "expression": "v.published_date"},
+        {"name": "channel_id", "expression": "c.channel_id"},
+        {"name": "channel_name", "expression": "c.channel_name"},
+        {"name": "channel_employee", "expression": "c.employee_name"},
+        {"name": "network", "expression": "c.network"},
+        {"name": "company", "expression": "COALESCE(c.company_name, c.company)"},
+        {"name": "project_id", "expression": "p.project_id"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "revenue", "expression": "ROUND(SUM(COALESCE(yt.revenue, 0)), 2)"},
+        {"name": "views", "expression": "SUM(COALESCE(yt.views, 0))"},
+        {"name": "rpm", "expression": "ROUND(1000.0 * SUM(COALESCE(yt.revenue, 0)) / NULLIF(SUM(COALESCE(yt.views, 0)), 0), 4)"},
+        {"name": "video_count", "expression": "COUNT(DISTINCT yt.video_id)"},
+        {"name": "channel_count", "expression": "COUNT(DISTINCT c.channel_id)"}
+      ]
+    },
+    {
+      "name": "Distribution_Usage",
+      "description_vi": "Tài nguyên phân phối và trạng thái đã sử dụng trong video phát hành.",
+      "from_sql": "(SELECT d.*, EXISTS (SELECT 1 FROM dw.fact_editing e JOIN dw.bridge_editing_vid b ON b.editing_code = e.editing_code JOIN dw.dim_video v ON v.video_id = b.video_id WHERE e.dh_stock_id = d.dh_stock_id AND v.published_date IS NOT NULL) AS is_used FROM dw.fact_distribution d) du LEFT JOIN dw.dim_stock s ON s.dh_stock_id = du.dh_stock_id LEFT JOIN dw.dim_distributed_employee emp ON emp.emp_id = du.distributed_employee_id",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "date_trunc('month', du.distribution_date)::date"},
+        {"name": "distribution_date", "expression": "du.distribution_date"},
+        {"name": "resource_id", "expression": "du.dh_stock_id"},
+        {"name": "resource_name", "expression": "s.name"},
+        {"name": "isrc", "expression": "s.isrc"},
+        {"name": "team", "expression": "trim(du.team)"},
+        {"name": "department", "expression": "du.department"},
+        {"name": "employee", "expression": "COALESCE(emp.emp_name, du.employee)"},
+        {"name": "recipient_company", "expression": "du.recipient_company"},
+        {"name": "is_used", "expression": "du.is_used"}
+      ],
+      "metrics": [
+        {"name": "distribution_events", "expression": "COUNT(DISTINCT du.distribution_id)"},
+        {"name": "distributed_resources", "expression": "COUNT(DISTINCT du.dh_stock_id)"},
+        {"name": "usage_resources", "expression": "COUNT(DISTINCT du.dh_stock_id) FILTER (WHERE du.is_used)"},
+        {"name": "usage_rate_pct", "expression": "ROUND(100.0 * COUNT(DISTINCT du.dh_stock_id) FILTER (WHERE du.is_used) / NULLIF(COUNT(DISTINCT du.dh_stock_id), 0), 2)"}
+      ]
+    },
+    {
+      "name": "Production_Artist",
+      "description_vi": "Kế hoạch sản xuất, sale order detail, nghệ sĩ và tài nguyên liên quan.",
+      "from_sql": "dw.fact_production_plan_detail ppd LEFT JOIN dw.fact_production_plan pp ON pp.production_plan_id = ppd.production_plan_id LEFT JOIN dw.fact_sale_order_detail sod ON sod.so_detail_id = ppd.so_detail_id LEFT JOIN dw.fact_artist_assignment faa ON faa.production_plan_detail_id = ppd.production_plan_detail_id LEFT JOIN dw.dim_artist a ON a.artist_id = faa.artist_id LEFT JOIN dw.dim_resources res ON res.production_plan_detail_id = ppd.production_plan_detail_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id",
+      "time_dimension": "production_month",
+      "dimensions": [
+        {"name": "production_plan_detail_id", "expression": "ppd.production_plan_detail_id"},
+        {"name": "production_plan_id", "expression": "pp.production_plan_id"},
+        {"name": "plan_name", "expression": "pp.plan_name"},
+        {"name": "production_month", "expression": "pp.production_month"},
+        {"name": "plan_status", "expression": "pp.status"},
+        {"name": "so_detail_id", "expression": "sod.so_detail_id"},
+        {"name": "artist_id", "expression": "a.artist_id"},
+        {"name": "artist_name", "expression": "COALESCE(a.artist_name, faa.artist_name)"},
+        {"name": "resource_id", "expression": "res.dh_stock_id"},
+        {"name": "resource_name", "expression": "res.resource_name"},
+        {"name": "project_name", "expression": "p.project_name"},
+        {"name": "production_manager", "expression": "ppd.production_manager"},
+        {"name": "ar_manager", "expression": "ppd.ar_manager"}
+      ],
+      "metrics": [
+        {"name": "assignment_count", "expression": "COUNT(DISTINCT ppd.production_plan_detail_id || ':' || COALESCE(a.artist_id, faa.artist_name, ''))"},
+        {"name": "artist_count", "expression": "COUNT(DISTINCT COALESCE(a.artist_id, faa.artist_name))"},
+        {"name": "resource_count", "expression": "COUNT(DISTINCT res.dh_stock_id)"}
+      ]
+    },
+    {
+      "name": "Purchase_Orders",
+      "description_vi": "Purchase order, chi tiết đặt hàng, kho và hierarchy dự án.",
+      "from_sql": "dw.dim_purchase_order po LEFT JOIN dw.fact_purchase_order_detail pod ON pod.po_id = po.po_id LEFT JOIN dw.dim_order_employee oe ON oe.order_employee_id = po.order_employee_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = pod.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id",
+      "time_dimension": "po_confirmed_date",
+      "dimensions": [
+        {"name": "po_id", "expression": "po.po_id"},
+        {"name": "po_detail_id", "expression": "pod.po_detail_id"},
+        {"name": "po_created_date", "expression": "po.po_created_date"},
+        {"name": "po_confirmed_date", "expression": "po.po_confirmed_date"},
+        {"name": "po_status", "expression": "po.status"},
+        {"name": "ordering_company", "expression": "po.ordering_company"},
+        {"name": "order_employee", "expression": "oe.employee_name"},
+        {"name": "team", "expression": "oe.team"},
+        {"name": "repository_id", "expression": "repo.repository_id"},
+        {"name": "repository_name", "expression": "repo.repository_name"},
+        {"name": "sub_project_name", "expression": "sp.sub_project_name"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "po_count", "expression": "COUNT(DISTINCT po.po_id)"},
+        {"name": "po_detail_count", "expression": "COUNT(DISTINCT pod.po_detail_id)"},
+        {"name": "ordered_quantity", "expression": "SUM(pod.qty_order)"}
+      ]
+    },
+    {
+      "name": "Resource_Cost",
+      "description_vi": "Chi phí tài nguyên theo kỳ và hierarchy dự án.",
+      "from_sql": "dw.fact_purchase_cost cost LEFT JOIN dw.dim_resource r ON r.resource_id = cost.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = r.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = COALESCE(r.project_id, sp.project_id)",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "date_trunc('month', cost.incurred_datetime)::date"},
+        {"name": "incurred_datetime", "expression": "cost.incurred_datetime"},
+        {"name": "resource_id", "expression": "r.resource_id"},
+        {"name": "resource_name", "expression": "r.resource_name"},
+        {"name": "repository_name", "expression": "repo.repository_name"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "total_cost", "expression": "ROUND(SUM(cost.total_cost), 2)"},
+        {"name": "additional_cost", "expression": "ROUND(SUM(cost.additional_cost), 2)"},
+        {"name": "combined_cost", "expression": "ROUND(SUM(COALESCE(cost.total_cost, 0) + COALESCE(cost.additional_cost, 0)), 2)"},
+        {"name": "resource_count", "expression": "COUNT(DISTINCT cost.resource_id)"}
+      ]
+    },
+    {
+      "name": "Distro_Performance",
+      "description_vi": "Doanh thu, stream và view Distro theo ISRC, nền tảng, nghệ sĩ và tháng.",
+      "from_sql": "(SELECT COALESCE(dr.metric_month, ds.metric_month) AS metric_month, COALESCE(dr.platform, ds.platform) AS platform, COALESCE(dr.isrc, ds.isrc) AS isrc, COALESCE(dr.artist, ds.artist) AS artist, dr.revenue, dr.exchange_rate, ds.streams, ds.views FROM (SELECT date_trunc('month', revenue_month)::date AS metric_month, platform, isrc, artist, SUM(revenue_amount) AS revenue, AVG(exchange_rate) AS exchange_rate FROM dw.fact_revenue_distro GROUP BY date_trunc('month', revenue_month)::date, platform, isrc, artist) dr FULL OUTER JOIN (SELECT date_trunc('month', recorded_date)::date AS metric_month, platform, isrc, artist, SUM(stream_count) AS streams, SUM(view_count) AS views FROM dw.fact_view_stream_distro GROUP BY date_trunc('month', recorded_date)::date, platform, isrc, artist) ds ON ds.metric_month = dr.metric_month AND ds.platform = dr.platform AND ds.isrc = dr.isrc AND ds.artist = dr.artist) distro LEFT JOIN (SELECT isrc, MIN(dh_stock_id) AS resource_id, COUNT(DISTINCT dh_stock_id) AS mapping_count FROM dw.dim_isrc GROUP BY isrc) di ON di.isrc = distro.isrc",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "distro.metric_month"},
+        {"name": "platform", "expression": "distro.platform"},
+        {"name": "isrc", "expression": "distro.isrc"},
+        {"name": "artist", "expression": "distro.artist"},
+        {"name": "resource_id", "expression": "di.resource_id"},
+        {"name": "resource_mapping_count", "expression": "di.mapping_count"}
+      ],
+      "metrics": [
+        {"name": "revenue", "expression": "ROUND(SUM(COALESCE(distro.revenue, 0)), 2)"},
+        {"name": "streams", "expression": "SUM(COALESCE(distro.streams, 0))"},
+        {"name": "views", "expression": "SUM(COALESCE(distro.views, 0))"},
+        {"name": "exchange_rate_avg", "expression": "ROUND(AVG(distro.exchange_rate), 4)"},
+        {"name": "isrc_count", "expression": "COUNT(DISTINCT distro.isrc)"}
+      ]
+    },
+    {
+      "name": "Resource_Revenue",
+      "description_vi": "Doanh thu và view đã quy về resource trong Fact_Revenue_By_Resources.",
+      "from_sql": "dw.fact_revenue_by_resources rr LEFT JOIN dw.dim_resource r ON r.resource_id = rr.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = r.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = COALESCE(r.project_id, sp.project_id) LEFT JOIN dw.dim_video v ON v.video_id = rr.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "date_trunc('month', rr.recorded_date)::date"},
+        {"name": "resource_id", "expression": "r.resource_id"},
+        {"name": "resource_name", "expression": "r.resource_name"},
+        {"name": "project_name", "expression": "p.project_name"},
+        {"name": "video_id", "expression": "v.video_id"},
+        {"name": "video_name", "expression": "v.video_name"},
+        {"name": "channel_id", "expression": "c.channel_id"},
+        {"name": "channel_name", "expression": "c.channel_name"}
+      ],
+      "metrics": [
+        {"name": "revenue", "expression": "ROUND(SUM(rr.revenue_amount), 2)"},
+        {"name": "views", "expression": "SUM(rr.view)"},
+        {"name": "rpm", "expression": "ROUND(1000.0 * SUM(rr.revenue_amount) / NULLIF(SUM(rr.view), 0), 4)"},
+        {"name": "resource_count", "expression": "COUNT(DISTINCT rr.resource_id)"}
+      ]
+    },
+    {
+      "name": "Resource_Video_Lineage",
+      "description_vi": "Join path Dim–Fact từ DH Stock qua editing đến video, channel và project.",
+      "from_sql": "dw.dim_stock s LEFT JOIN dw.fact_editing e ON e.dh_stock_id = s.dh_stock_id LEFT JOIN dw.bridge_editing_vid b ON b.editing_code = e.editing_code LEFT JOIN dw.dim_video v ON v.video_id = b.video_id LEFT JOIN dw.dim_channel c ON c.channel_id = v.channel_id LEFT JOIN dw.dim_project p ON p.project_id = c.project_id",
+      "time_dimension": "published_month",
+      "dimensions": [
+        {"name": "resource_id", "expression": "s.dh_stock_id"},
+        {"name": "resource_name", "expression": "s.name"},
+        {"name": "isrc", "expression": "s.isrc"},
+        {"name": "editing_code", "expression": "e.editing_code"},
+        {"name": "position", "expression": "e.position"},
+        {"name": "duration", "expression": "e.duration"},
+        {"name": "video_id", "expression": "v.video_id"},
+        {"name": "video_name", "expression": "v.video_name"},
+        {"name": "video_url", "expression": "v.video_url"},
+        {"name": "published_date", "expression": "v.published_date"},
+        {"name": "published_month", "expression": "date_trunc('month', v.published_date)::date"},
+        {"name": "channel_id", "expression": "c.channel_id"},
+        {"name": "channel_name", "expression": "c.channel_name"},
+        {"name": "channel_link", "expression": "c.link"},
+        {"name": "network", "expression": "c.network"},
+        {"name": "company", "expression": "COALESCE(c.company_name, c.company)"},
+        {"name": "employee", "expression": "c.employee_name"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "resource_count", "expression": "COUNT(DISTINCT s.dh_stock_id)"},
+        {"name": "video_count", "expression": "COUNT(DISTINCT v.video_id)"},
+        {"name": "channel_count", "expression": "COUNT(DISTINCT c.channel_id)"},
+        {"name": "editing_count", "expression": "COUNT(DISTINCT e.editing_id)"}
+      ]
+    },
+    {
+      "name": "Distribution_SLA",
+      "description_vi": "SLA chi tiết từ ngày xác nhận PO đến ngày phân phối tài nguyên.",
+      "from_sql": "dw.fact_distribution d LEFT JOIN dw.dim_resources res ON res.dh_stock_id = d.dh_stock_id LEFT JOIN dw.fact_purchase_order_detail pod ON pod.po_detail_id = res.po_detail_id LEFT JOIN dw.dim_purchase_order po ON po.po_id = pod.po_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id",
+      "time_dimension": "distribution_month",
+      "dimensions": [
+        {"name": "resource_id", "expression": "d.dh_stock_id"},
+        {"name": "resource_name", "expression": "res.resource_name"},
+        {"name": "distribution_date", "expression": "d.distribution_date"},
+        {"name": "distribution_month", "expression": "date_trunc('month', d.distribution_date)::date"},
+        {"name": "po_id", "expression": "po.po_id"},
+        {"name": "po_confirmed_date", "expression": "po.po_confirmed_date"},
+        {"name": "team", "expression": "trim(d.team)"},
+        {"name": "repository_name", "expression": "repo.repository_name"},
+        {"name": "sub_project_name", "expression": "sp.sub_project_name"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "resource_count", "expression": "COUNT(DISTINCT d.dh_stock_id)"},
+        {"name": "distribution_events", "expression": "COUNT(DISTINCT d.distribution_id)"},
+        {"name": "avg_distribution_sla_days", "expression": "ROUND(AVG((d.distribution_date - po.po_confirmed_date)::numeric) FILTER (WHERE po.po_confirmed_date IS NOT NULL AND d.distribution_date >= po.po_confirmed_date), 2)"},
+        {"name": "max_distribution_sla_days", "expression": "MAX(d.distribution_date - po.po_confirmed_date) FILTER (WHERE po.po_confirmed_date IS NOT NULL AND d.distribution_date >= po.po_confirmed_date)"}
+      ]
+    },
+    {
+      "name": "Cross_Source_Revenue",
+      "description_vi": "Doanh thu YouTube đã quy về resource và doanh thu Distro đã map ISRC, pre-aggregate riêng trước khi join.",
+      "from_sql": "(SELECT COALESCE(yt.metric_month, ds.metric_month) AS metric_month, COALESCE(yt.resource_id, ds.resource_id) AS resource_id, yt.youtube_revenue, ds.distro_revenue FROM (SELECT date_trunc('month', rr.recorded_date)::date AS metric_month, COALESCE(res.dh_stock_id, rr.resource_id) AS resource_id, SUM(rr.revenue_amount) AS youtube_revenue FROM dw.fact_revenue_by_resources rr LEFT JOIN dw.dim_resource r ON r.resource_id = rr.resource_id LEFT JOIN dw.dim_resources res ON res.production_plan_detail_id = r.production_plan_detail_id GROUP BY 1, 2) yt FULL OUTER JOIN (SELECT date_trunc('month', dr.revenue_month)::date AS metric_month, di.dh_stock_id AS resource_id, SUM(dr.revenue_amount) AS distro_revenue FROM dw.fact_revenue_distro dr LEFT JOIN dw.dim_isrc di ON di.isrc = dr.isrc GROUP BY 1, 2) ds ON ds.metric_month = yt.metric_month AND ds.resource_id = yt.resource_id) csr LEFT JOIN dw.dim_resources res ON res.dh_stock_id = csr.resource_id LEFT JOIN (SELECT DISTINCT dh_stock_id FROM dw.dim_purchased_resource) pr ON pr.dh_stock_id = csr.resource_id LEFT JOIN dw.dim_repository repo ON repo.repository_id = res.repository_id LEFT JOIN dw.dim_sub_project sp ON sp.sub_project_id = repo.sub_project_id LEFT JOIN dw.dim_project p ON p.project_id = sp.project_id",
+      "time_dimension": "metric_month",
+      "dimensions": [
+        {"name": "metric_month", "expression": "csr.metric_month"},
+        {"name": "resource_id", "expression": "csr.resource_id"},
+        {"name": "resource_name", "expression": "res.resource_name"},
+        {"name": "resource_type", "expression": "CASE WHEN pr.dh_stock_id IS NOT NULL THEN 'Thu mua' ELSE 'Sản xuất' END"},
+        {"name": "project_name", "expression": "p.project_name"}
+      ],
+      "metrics": [
+        {"name": "youtube_revenue", "expression": "ROUND(SUM(COALESCE(csr.youtube_revenue, 0)), 2)"},
+        {"name": "distro_revenue", "expression": "ROUND(SUM(COALESCE(csr.distro_revenue, 0)), 2)"},
+        {"name": "total_revenue", "expression": "ROUND(SUM(COALESCE(csr.youtube_revenue, 0) + COALESCE(csr.distro_revenue, 0)), 2)"},
+        {"name": "resource_count", "expression": "COUNT(DISTINCT csr.resource_id)"}
+      ]
+    },
+    {
+      "name": "Music_Evaluation",
+      "description_vi": "Điểm đánh giá nội bộ/marketing và reviewer theo tài nguyên.",
+      "from_sql": "dw.fact_music_evaluation me LEFT JOIN dw.fact_evaluation_assignment ea ON ea.music_evaluation_id = me.music_evaluation_id LEFT JOIN dw.dim_resource r ON r.resource_id = me.resource_id LEFT JOIN dw.dim_project p ON p.project_id = r.project_id",
+      "time_dimension": "review_date",
+      "dimensions": [
+        {"name": "review_date", "expression": "me.review_date"},
+        {"name": "evaluation_id", "expression": "me.music_evaluation_id"},
+        {"name": "evaluation_status", "expression": "me.status"},
+        {"name": "resource_id", "expression": "r.resource_id"},
+        {"name": "resource_name", "expression": "r.resource_name"},
+        {"name": "project_name", "expression": "p.project_name"},
+        {"name": "reviewer_id", "expression": "ea.reviewer_id"},
+        {"name": "reviewer_name", "expression": "ea.reviewer_name"}
+      ],
+      "metrics": [
+        {"name": "internal_score_avg", "expression": "ROUND(AVG(me.internal_score), 2)"},
+        {"name": "marketing_score_avg", "expression": "ROUND(AVG(me.marketing_score), 2)"},
+        {"name": "reviewer_score_avg", "expression": "ROUND(AVG(ea.score), 2)"},
+        {"name": "evaluation_count", "expression": "COUNT(DISTINCT me.music_evaluation_id)"}
+      ]
+    }
+  ]
+}
